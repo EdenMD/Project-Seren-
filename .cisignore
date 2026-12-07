@@ -1,3 +1,4 @@
 # one path/pattern per line
 package-lock.json
 *.zip
+.godot/
