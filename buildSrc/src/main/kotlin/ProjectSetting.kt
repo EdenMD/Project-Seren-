@@ -16,15 +16,11 @@ object ProjectSetting {
     // ---------------------------------------------------------------------------------------------
 
     // Declaration app name
-    const val NAME_APP = "Books ZW"
+    const val NAME_APP = "Github Action Automated"
 
     const val APP_DOMAIN = "com"
     const val APP_PLAY_CONSOLE = "edentech"
-    const val APP_NAME = "mm2"
-
-    // Website shown inside the app, and the host that stays in-app (other hosts open in the browser)
-    const val START_URL = "https://books.co.zw"
-    const val APP_HOST = "books.co.zw"
+    const val APP_NAME = "seren"
 
     const val VERSION_MAJOR = 2
     const val VERSION_MINOR = 2
@@ -46,7 +42,7 @@ object ProjectSetting {
     const val PROJECT_TARGET_SDK = PROJECT_COMPILE_SDK
 
     const val PROJECT_APP_ID = "$APP_DOMAIN.$APP_PLAY_CONSOLE.$APP_NAME"
-    const val PROJECT_NAME_SPACE = PROJECT_APP_ID
+    const val PROJECT_NAME_SPACE = "com.edentech.seren"
     const val PROJECT_VERSION_CODE = (VERSION_MAJOR * 100) + (VERSION_MINOR * 10) + (VERSION_PATCH * 1)
     const val PROJECT_VERSION_NAME = "$VERSION_MAJOR.$VERSION_MINOR.$VERSION_PATCH"
 

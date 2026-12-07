@@ -3,35 +3,27 @@
  * cis.js - "Code Instant Sync"
  *
  * Pushes your LOCAL project folder to GitHub using Octokit (GitHub REST API),
- * without git and without cloning. Built for Termux, where a big repo makes
- * normal git/gh slow.
- *
- * How it works (one API round-trip per phase, ONE commit at the end):
- *   1. Ask GitHub for the remote file tree (file paths + blob SHAs) in one call.
- *   2. Hash every local file the same way git does (sha1 of "blob <size>\0<bytes>").
- *   3. Compare: only files whose hash differs (or are new) are uploaded.
- *   4. Create a tree + a single commit + move the branch to it.
+ * without git and without cloning. Built for Termux.
  *
  * Setup (once):
  *   npm install
- *   export GITHUB_TOKEN=ghp_xxx          # needs "repo" (classic) or Contents: read/write (fine-grained)
- *   export GITHUB_REPO=MM2               # default: MM2
- *   export GITHUB_OWNER=your-user-or-org # optional, defaults to the owner of the token
- *   export GITHUB_BRANCH=master          # optional, defaults to the repo's default branch
+ *   export GITHUB_TOKEN=ghp_xxx          # PAT with repo / Contents: read+write
+ *   export GITHUB_REPO=Project-seren-    # default: Project-seren-
+ *   export GITHUB_OWNER=your-user        # optional, defaults to the token's user
+ *   export GITHUB_BRANCH=master          # optional, defaults to repo default branch
  *
  * Usage:
  *   node cis.js                         # sync with a default commit message
  *   node cis.js -m "rename package"     # custom commit message
  *   node cis.js --dry-run               # show what WOULD change, touch nothing
- *   node cis.js --delete app/src/main/java/com/frogobox   # delete one remote file/folder (repeatable)
- *   node cis.js --prune                 # ALSO delete remote files that don't exist locally
- *   node cis.js --branch release/1.0    # override branch (created from default branch if missing)
+ *   node cis.js --delete app/src/main/java/com/frogobox   # delete remote file/folder (repeatable)
+ *   node cis.js --prune                 # ALSO delete remote files missing locally
+ *   node cis.js --branch release/1.0    # override branch (created from default if missing)
  *
  * Safety:
- *   - The token is only read from the environment, never stored in a file.
- *   - Remote files missing locally are NOT deleted unless you pass --prune
- *     (so a trimmed local copy, e.g. without jars, can't wipe the repo).
- *   - Folders like .git, node_modules, build, .gradle are never uploaded.
+ *   - Token only read from the environment.
+ *   - Remote files missing locally are NOT deleted unless --prune / --delete.
+ *   - .git, node_modules, build, .gradle etc. are never uploaded.
  *     Add more in .cisignore (one path/pattern per line, # for comments).
  */
 
@@ -48,13 +40,12 @@ const crypto = require("crypto");
 const ROOT = process.env.CIS_ROOT ? path.resolve(process.env.CIS_ROOT) : __dirname;
 const CONCURRENCY = Number(process.env.CIS_CONCURRENCY || 6);
 const MAX_FILE_BYTES = 90 * 1024 * 1024; // GitHub blob API limit is 100 MB
+const DEFAULT_REPO = "Project-seren-";
 
-// Never uploaded, anywhere in the tree (matched against each path segment).
 const ALWAYS_IGNORE_DIRS = new Set([
   ".git", "node_modules", ".gradle", "build", ".idea", ".cxx",
   ".externalNativeBuild", "captures",
 ]);
-// Never uploaded (file names).
 const ALWAYS_IGNORE_FILES = new Set([
   ".DS_Store", "local.properties", ".env", "Thumbs.db",
 ]);
@@ -183,7 +174,7 @@ async function main() {
     console.error("Missing GITHUB_TOKEN. Run:  export GITHUB_TOKEN=ghp_yourtoken");
     process.exit(1);
   }
-  const repo = process.env.GITHUB_REPO || "MM2";
+  const repo = process.env.GITHUB_REPO || DEFAULT_REPO;
 
   // @octokit/rest v20+ is ESM-only, so load it with dynamic import from this CommonJS file.
   let Octokit;

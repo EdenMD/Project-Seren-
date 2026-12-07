@@ -35,5 +35,3 @@ app/version.properties
 
 # SonarQube
 .sonar/
-# Node / cis.js
-node_modules

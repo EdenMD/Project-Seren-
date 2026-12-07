@@ -1,14 +1,9 @@
 {
-  "name": "mm2-cis",
+  "name": "project-seren-cis",
   "version": "1.0.0",
   "private": true,
-  "description": "Edentech MM2 - fast Octokit sync of the local Android project to GitHub",
-  "scripts": {
-    "cis": "node cis.js",
-    "cis:dry": "node cis.js --dry-run"
-  },
-  "engines": { "node": ">=18" },
+  "description": "Code Instant Sync - push changed files to GitHub via Octokit",
   "dependencies": {
-    "@octokit/rest": "^21.1.1"
+    "@octokit/rest": "^21.0.0"
   }
 }

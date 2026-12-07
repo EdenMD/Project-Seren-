@@ -24,9 +24,6 @@ android {
         versionCode = ProjectSetting.PROJECT_VERSION_CODE
         versionName = ProjectSetting.PROJECT_VERSION_NAME
 
-        buildConfigField("String", "START_URL", "\"${ProjectSetting.START_URL}\"")
-        buildConfigField("String", "APP_HOST", "\"${ProjectSetting.APP_HOST}\"")
-
         multiDexEnabled = true
         vectorDrawables.useSupportLibrary = true
 
@@ -66,11 +63,6 @@ android {
         }
     }
 
-    lint {
-        // Report lint problems but never fail the CI build because of them
-        abortOnError = false
-    }
-
     buildFeatures {
         viewBinding = true
         buildConfig = true
@@ -98,7 +90,6 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.material)
-    implementation(libs.androidx.swiperefreshlayout)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

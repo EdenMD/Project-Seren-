@@ -53,6 +53,6 @@ jobs:
         uses: r0adkll/upload-google-play@v4
         with:
           serviceAccountJsonPlainText: ${{secrets.SERVICE_ACCOUNT}}
-          packageName: com.edentech.mm2
+          packageName: com.tomerpacific.laundry
           releaseFiles: app/build/outputs/bundle/release/app-release.aab
           track: production
