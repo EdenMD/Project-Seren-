@@ -16,5 +16,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GithubAction"
+rootProject.name = "Seren"
 include(":app")
