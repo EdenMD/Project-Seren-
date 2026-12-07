@@ -1,0 +1,5 @@
+# Extra things cis.js must never upload (one per line, # = comment).
+# Already ignored automatically: .git, node_modules, build, .gradle, .idea, local.properties, .env
+*.log
+*.hprof
+package-lock.json

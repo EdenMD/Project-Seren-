@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand palette (matches the launcher icon). Change here to re-colour the whole app. -->
+    <color name="brand_green">#FF136B3F</color>
+    <color name="brand_green_dark">#FF0E4D2F</color>
+    <color name="brand_yellow">#FFF2B705</color>
+    <color name="brand_red">#FFD62718</color>
+    <!-- Colour shown behind the status bar / navigation bar and while the page loads. -->
+    <color name="app_bar">#FF0E4D2F</color>
+    <color name="page_background">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

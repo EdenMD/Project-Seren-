@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- cover rim -->
+    <path
+        android:fillColor="#F2B705"
+        android:pathData="M26,72 C36,70 46,71 54,76.5 C62,71 72,70 82,72 L82,74.8 C72,72.8 62,73.8 54,79.5 C46,73.8 36,72.8 26,74.8 Z" />
+    <!-- pages -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,40 C46,35 36,34 28,36 L28,70 C36,68 46,69 54,74 Z" />
+    <path
+        android:fillColor="#E6F2EA"
+        android:pathData="M54,40 C62,35 72,34 80,36 L80,70 C72,68 62,69 54,74 Z" />
+    <path
+        android:strokeColor="#B8D3C2"
+        android:strokeWidth="0.9"
+        android:pathData="M54,40 L54,74" />
+    <!-- text lines -->
+    <path
+        android:strokeColor="#0E4D2F"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M33,45 Q41,43.5 48.5,47 M33,52 Q41,50.5 48.5,54 M33,59 Q41,57.5 44,59.8" />
+    <path
+        android:strokeColor="#8C0E4D2F"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M59.5,47 Q67,43.5 75,45 M59.5,54 Q64.5,51.6 69,52.2" />
+    <!-- bookmark ribbon -->
+    <path
+        android:fillColor="#D62718"
+        android:pathData="M72,34.7 L72,53 L75,50.2 L78,53 L78,35.2 Q75,34.4 72,34.7 Z" />
+</vector>
