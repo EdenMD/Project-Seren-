@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Runs a test-flow file (tests/flow.txt) against the connected Android emulator.
+
+usage: run_flow.py <flow-file> <output-dir> [device-name]
+Command reference lives at the top of tests/flow.txt.
+"""
+import os
+import re
+import struct
+import subprocess
+import sys
+import time
+
+PKG = "com.edentech.seren"
+flow_path, out_dir = sys.argv[1], sys.argv[2]
+device = sys.argv[3] if len(sys.argv) > 3 else "device"
+os.makedirs(out_dir, exist_ok=True)
+
+results = []      # (ok, line, detail)
+shot_n = 0
+
+DIRS = {
+    "right": (1, 0), "left": (-1, 0), "up": (0, -1), "down": (0, 1),
+    "upright": (0.7, -0.7), "upleft": (-0.7, -0.7),
+    "downright": (0.7, 0.7), "downleft": (-0.7, 0.7),
+}
+KEYS = {"back": "4", "home": "3", "menu": "82", "enter": "66", "space": "62", "recent": "187"}
+
+
+def adb(*args):
+    return subprocess.run(["adb", *args], capture_output=True, text=True).stdout
+
+
+def adb_bg(*args):
+    return subprocess.Popen(["adb", *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def screencap(path):
+    with open(path, "wb") as f:
+        subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f)
+
+
+def screen_size():
+    tmp = os.path.join(out_dir, ".size.png")
+    screencap(tmp)
+    try:
+        with open(tmp, "rb") as f:
+            w, h = struct.unpack(">II", f.read(24)[16:24])
+    except Exception:
+        w, h = 1280, 720
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    return w, h
+
+
+def take_shot(name):
+    global shot_n
+    shot_n += 1
+    fn = "%02d_%s.png" % (shot_n, re.sub(r"[^A-Za-z0-9_-]", "_", name))
+    screencap(os.path.join(out_dir, fn))
+    return fn
+
+
+def coord(tok, total):
+    return int(float(tok[:-1]) / 100.0 * total) if tok.endswith("%") else int(float(tok))
+
+
+def game_scale(w, h):
+    # The game uses a 1280x720 base with "keep aspect / expand" stretching.
+    return min(w / 1280.0, h / 720.0)
+
+
+def gesture(swipe_args, secs, shot_spec):
+    p = adb_bg("shell", "input", "swipe", *[str(a) for a in swipe_args], str(int(secs * 1000)))
+    note = ""
+    if shot_spec:
+        name, at = shot_spec
+        time.sleep(at)
+        note = " [%s]" % take_shot(name)
+    p.wait()
+    return note
+
+
+def logcat():
+    return adb("logcat", "-d")
+
+
+def alive():
+    return bool(adb("shell", "pidof", PKG).strip())
+
+
+def run_command(tokens, shot_spec):
+    cmd, args = tokens[0].lower(), tokens[1:]
+
+    if cmd == "wait":
+        time.sleep(float(args[0]))
+        return True, ""
+    if cmd == "shot":
+        return True, take_shot(args[0])
+    if cmd == "launch":
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        return True, ""
+    if cmd == "restart":
+        adb("shell", "am", "force-stop", PKG)
+        time.sleep(1)
+        adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+        return True, ""
+    if cmd == "stop":
+        adb("shell", "am", "force-stop", PKG)
+        return True, ""
+    if cmd == "clear_data":
+        adb("shell", "pm", "clear", PKG)
+        return True, ""
+    if cmd == "key":
+        adb("shell", "input", "keyevent", KEYS.get(args[0].lower(), args[0]))
+        return True, ""
+    if cmd == "rotate":
+        adb("shell", "settings", "put", "system", "accelerometer_rotation", "0")
+        adb("shell", "settings", "put", "system", "user_rotation", "1" if args[0].lower() == "landscape" else "0")
+        return True, ""
+    if cmd == "stick":
+        w, h = screen_size()
+        s = game_scale(w, h)
+        dx, dy = DIRS[args[0].lower()]
+        sx, sy = int(200 * s), int(h - 190 * s)
+        ex, ey = int(sx + dx * 100 * s), int(sy + dy * 100 * s)
+        return True, gesture([sx, sy, ex, ey], float(args[1]), shot_spec).strip()
+    if cmd == "jump":
+        w, h = screen_size()
+        s = game_scale(w, h)
+        jx, jy = int(w - 170 * s), int(h - 170 * s)
+        return True, gesture([jx, jy, jx, jy], float(args[0]), shot_spec).strip()
+    if cmd == "tap":
+        w, h = screen_size()
+        x, y = coord(args[0], w), coord(args[1], h)
+        adb("shell", "input", "tap", str(x), str(y))
+        return True, "(%d,%d)" % (x, y)
+    if cmd == "hold":
+        w, h = screen_size()
+        x, y = coord(args[0], w), coord(args[1], h)
+        return True, gesture([x, y, x, y], float(args[2]), shot_spec).strip()
+    if cmd == "swipe":
+        w, h = screen_size()
+        pts = [coord(args[0], w), coord(args[1], h), coord(args[2], w), coord(args[3], h)]
+        return True, gesture(pts, float(args[4]), shot_spec).strip()
+    if cmd == "clear_log":
+        adb("logcat", "-c")
+        return True, ""
+    if cmd == "expect_alive":
+        return (alive(), "" if alive() else "app is not running (crashed or closed)")
+    if cmd == "expect_log":
+        pattern = " ".join(args)
+        found = re.search(pattern, logcat()) is not None
+        return found, "" if found else "pattern not found in log: " + pattern
+    if cmd == "expect_no_log":
+        pattern = " ".join(args)
+        found = re.search(pattern, logcat()) is not None
+        return (not found), "" if not found else "unexpected pattern in log: " + pattern
+    return False, "unknown command '%s'" % cmd
+
+
+def main():
+    with open(flow_path, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.lower().startswith("section"):
+            title = line[7:].strip()
+            print("\n=== %s ===" % title)
+            results.append((None, line, title))
+            continue
+
+        shot_spec = None
+        if "|" in line:
+            line, extra = [p.strip() for p in line.split("|", 1)]
+            et = extra.split()
+            if len(et) >= 3 and et[0].lower() == "shot":
+                shot_spec = (et[1], float(et[2]))
+        tokens = line.split()
+        try:
+            ok, detail = run_command(tokens, shot_spec)
+        except Exception as e:  # bad arguments etc.
+            ok, detail = False, "error: %s" % e
+        print(("  OK   " if ok else "  FAIL ") + line + ("  -> " + detail if detail else ""))
+        results.append((ok, line, detail))
+
+    # Always finish with a log dump and a crash check
+    with open(os.path.join(out_dir, "logcat.txt"), "w", encoding="utf-8") as f:
+        f.write(logcat())
+
+    failed = [r for r in results if r[0] is False]
+    md = ["### %s — %s" % (device, "FAILED" if failed else "passed"), ""]
+    for ok, line, detail in results:
+        if ok is None:
+            md.append("\n**%s**\n" % detail)
+        else:
+            md.append("- %s `%s`%s" % ("✅" if ok else "❌", line, (" — " + detail) if detail else ""))
+    report = "\n".join(md) + "\n"
+    with open(os.path.join(out_dir, "report.md"), "w", encoding="utf-8") as f:
+        f.write(report)
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as f:
+            f.write(report + "\n")
+
+    if failed:
+        print("\n%d step(s) FAILED. Relevant log lines:" % len(failed))
+        for l in [x for x in logcat().splitlines() if re.search(r"FATAL|AndroidRuntime|godot|signal", x, re.I)][-60:]:
+            print("  " + l)
+    sys.exit(1 if failed else 0)
+
+
+main()

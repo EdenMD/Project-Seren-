@@ -1,0 +1,48 @@
+# ============================================================================
+#  TEST FLOW  -  tells the emulator test step what to do and what to check.
+#  Edited by Claude with every patch. One command per line, '#' = comment.
+#  The same flow runs on every emulator in the matrix.
+# ============================================================================
+#
+#  COMMANDS
+#  section <title>               heading in the report
+#  launch                        start the app            (restart = stop + start)
+#  stop | clear_data             force-stop the app / wipe its saved data
+#  wait <seconds>
+#  shot <name>                   screenshot -> saved as 01_name.png, 02_... (auto-numbered)
+#  stick <dir> <seconds>         hold the joystick. dir: up down left right
+#                                upleft upright downleft downright
+#  jump <seconds>                hold the JUMP button
+#  tap <x%> <y%>                 tap, e.g.  tap 50% 80%   (pixels work too)
+#  hold <x%> <y%> <seconds>
+#  swipe <x1%> <y1%> <x2%> <y2%> <seconds>
+#  key <back|home|menu|enter|space|number>
+#  rotate <landscape|portrait>
+#  clear_log                     only look at log lines printed after this point
+#  expect_alive                  FAIL if the app crashed/closed
+#  expect_log <regex>            FAIL unless the game printed this (GDScript print())
+#  expect_no_log <regex>         FAIL if this appears in the log
+#
+#  Add  "| shot <name> <after-seconds>"  to a gesture to screenshot DURING it:
+#     stick right 3.5 | shot moving 2
+# ============================================================================
+
+section Launch
+clear_log
+launch
+wait 20
+expect_alive
+expect_log SEREN: ready
+shot launch
+
+section Joystick movement
+stick upright 3.5 | shot moving 2
+wait 1
+shot after_move
+
+section Jump button
+jump 2.5 | shot jumping 1
+wait 1
+shot end
+expect_alive
+expect_no_log FATAL EXCEPTION
