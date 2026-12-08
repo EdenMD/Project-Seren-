@@ -8,10 +8,18 @@ env:
   GODOT_VERSION: "4.5"
   PROJECT_DIR: game
   APK_NAME: Seren
+  RELEASE_TAG: ci-latest
+
+# Avoid two pushes racing on the same rolling release
+concurrency:
+  group: ci-release-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # required to create/update the release
 
     steps:
       - uses: actions/checkout@v4
@@ -88,14 +96,27 @@ jobs:
           echo "=== signature ==="
           "$BT/apksigner" verify --verbose "$APK" | head -8 || true
 
-      - name: Upload APK
+      - name: Publish APK to rolling release
         id: apk
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.APK_NAME }}-apk-${{ github.run_number }}
-          path: build/${{ env.APK_NAME }}.apk
-          if-no-files-found: error
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          # Create the rolling release once; subsequent runs reuse it.
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" \
+              --title "Latest CI build" \
+              --notes "Rolling debug APK — overwritten on every push to ${GITHUB_REF_NAME} (run #${GITHUB_RUN_NUMBER})." \
+              --prerelease
+          fi
+          # Replace the asset so a stale APK never lingers.
+          gh release upload "$RELEASE_TAG" \
+            "build/${APK_NAME}.apk#${APK_NAME}.apk" \
+            --clobber
+          # Expose the direct download URL for the summary.
+          echo "apk_url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${APK_NAME}.apk" >> "$GITHUB_OUTPUT"
 
+      # Emulator APK is only consumed by the test job — a normal artifact is fine here.
       - name: Upload emulator APK (for the test job)
         uses: actions/upload-artifact@v4
         with:
@@ -108,7 +129,11 @@ jobs:
         if: always()
         run: |
           echo "### APK" >> "$GITHUB_STEP_SUMMARY"
-          echo "[Download ${APK_NAME}.apk (zip)](${{ steps.apk.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${{ steps.apk.outputs.apk_url }}" ]; then
+            echo "[Download ${APK_NAME}.apk](${{ steps.apk.outputs.apk_url }}) — direct binary, no zip." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Build step failed; no APK was published." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   # ---------------------------------------------------------------------------
   # Run the APK on emulators (different Android versions / screen sizes)
