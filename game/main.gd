@@ -126,7 +126,7 @@ func _build_ui() -> void:
 	layer.add_child(hud)
 
 	var label := Label.new()
-	label.text = "SEREN - pipeline test (patch10)"
+	label.text = "SEREN - pipeline test (patch11)"
 	label.position = Vector2(24, 16)
 	label.add_theme_color_override("font_color", Color.BLACK)
 	label.add_theme_font_size_override("font_size", 26)

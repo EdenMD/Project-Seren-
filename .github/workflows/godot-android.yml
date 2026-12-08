@@ -70,9 +70,12 @@ jobs:
         run: |
           set -e
           mkdir -p "$GITHUB_WORKSPACE/build"
+          # phone build (arm64 only = small) and emulator build (x86_64 only, used by the tests)
           godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$GITHUB_WORKSPACE/build/${APK_NAME}.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android-x86_64" "$GITHUB_WORKSPACE/build/${APK_NAME}-emulator.apk"
           ls -lh "$GITHUB_WORKSPACE/build"
           test -s "$GITHUB_WORKSPACE/build/${APK_NAME}.apk"
+          test -s "$GITHUB_WORKSPACE/build/${APK_NAME}-emulator.apk"
 
       - name: Diagnose APK (compatibility info)
         run: |
@@ -93,6 +96,14 @@ jobs:
           path: build/${{ env.APK_NAME }}.apk
           if-no-files-found: error
 
+      - name: Upload emulator APK (for the test job)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APK_NAME }}-emulator-apk-${{ github.run_number }}
+          path: build/${{ env.APK_NAME }}-emulator.apk
+          retention-days: 1
+          if-no-files-found: error
+
       - name: Link to APK in run summary
         if: always()
         run: |
@@ -110,10 +121,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "api28-small-phone", api: 28, profile: "Nexus 5X" }
-          - { name: "api31-phone",       api: 31, profile: "pixel_6" }
-          - { name: "api34-tablet",      api: 34, profile: "pixel_c" }
-          - { name: "api35-phone",       api: 35, profile: "pixel_6" }
+          - { name: "api28-small-phone", api: 28, profile: "Nexus 5X", gpu: "swiftshader_indirect" }
+          - { name: "api31-phone", api: 31, profile: "pixel_6", gpu: "swangle_indirect" }
+          - { name: "api34-tablet", api: 34, profile: "pixel_c", gpu: "swangle_indirect" }
+          - { name: "api35-phone", api: 35, profile: "pixel_6", gpu: "swangle_indirect" }
 
     steps:
       - uses: actions/checkout@v4
@@ -121,7 +132,7 @@ jobs:
       - name: Download APK
         uses: actions/download-artifact@v4
         with:
-          name: ${{ env.APK_NAME }}-apk-${{ github.run_number }}
+          name: ${{ env.APK_NAME }}-emulator-apk-${{ github.run_number }}
           path: apk
 
       - name: Enable KVM
@@ -138,7 +149,7 @@ jobs:
           target: default
           profile: ${{ matrix.profile }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-test.sh ${{ matrix.name }} tests/flow.txt
 
       - name: Upload screenshots (${{ matrix.name }})
