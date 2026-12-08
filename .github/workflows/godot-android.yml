@@ -134,12 +134,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-test.sh ${{ matrix.name }} tests/flow.txt
 
-      - name: Upload screenshots
+      - name: Hand over results (temporary)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-${{ matrix.name }}
-          path: shots/${{ matrix.name }}
+          name: shots-${{ matrix.name }}
+          path: shots
+          retention-days: 1
+          compression-level: 0
           if-no-files-found: warn
 
   collect:
@@ -147,23 +149,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Download all screenshots
-        uses: actions/download-artifact@v4
-        with:
-          pattern: screenshots-*
-          path: shots
-
-      - name: Merge all screenshots into one artifact
+      - name: Merge every device's results into ONE artifact
         uses: actions/upload-artifact/merge@v4
         with:
-          name: all-screenshots
-          pattern: screenshots-*
-          delete-merged: false
-
-      - name: Publish screenshots to a temporary file host
-        continue-on-error: true
-        run: |
-          pip install --quiet pillow
-          python3 .github/scripts/publish_shots.py shots publish
+          name: test-results
+          pattern: shots-*
+          delete-merged: true
+          retention-days: 7
