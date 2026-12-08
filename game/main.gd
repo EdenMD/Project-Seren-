@@ -10,6 +10,8 @@ var player: CharacterBody3D
 var model: Node3D
 var cam: Camera3D
 var hud: Control
+var _logged_move := false
+var _logged_jump := false
 
 
 func _ready() -> void:
@@ -126,7 +128,7 @@ func _build_ui() -> void:
 	layer.add_child(hud)
 
 	var label := Label.new()
-	label.text = "SEREN - pipeline test (patch11)"
+	label.text = "SEREN - pipeline test (patch12)"
 	label.position = Vector2(24, 16)
 	label.add_theme_color_override("font_color", Color.BLACK)
 	label.add_theme_font_size_override("font_size", 26)
@@ -158,10 +160,16 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= GRAVITY * delta
 	elif hud.jump_held or Input.is_key_pressed(KEY_SPACE):
 		player.velocity.y = JUMP_VELOCITY
+		if not _logged_jump:
+			_logged_jump = true
+			print("SEREN: jumped")
 
 	player.move_and_slide()
 
 	if dir.length() > 0.1:
+		if not _logged_move:
+			_logged_move = true
+			print("SEREN: moved")
 		var target_angle := atan2(-dir.x, -dir.z)
 		model.rotation.y = lerp_angle(model.rotation.y, target_angle, 1.0 - exp(-14.0 * delta))
 

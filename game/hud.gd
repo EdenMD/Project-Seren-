@@ -14,17 +14,23 @@ var _jump_id := -1
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	resized.connect(queue_redraw)
+	get_viewport().size_changed.connect(queue_redraw)
+
+
+# Our own size is 0x0 when parented to a CanvasLayer, so always use the viewport.
+func _vp() -> Vector2:
+	return get_viewport_rect().size
 
 
 func _jump_center() -> Vector2:
-	return Vector2(size.x - 170.0, size.y - 170.0)
+	var v := _vp()
+	return Vector2(v.x - 170.0, v.y - 170.0)
 
 
 func _stick_home() -> Vector2:
-	return Vector2(200.0, size.y - 190.0)
+	return Vector2(200.0, _vp().y - 190.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -33,7 +39,7 @@ func _input(event: InputEvent) -> void:
 			if _jump_id == -1 and event.position.distance_to(_jump_center()) < JUMP_RADIUS + 30.0:
 				_jump_id = event.index
 				jump_held = true
-			elif _stick_id == -1 and event.position.x < size.x * 0.6:
+			elif _stick_id == -1 and event.position.x < _vp().x * 0.6:
 				_stick_id = event.index
 				_stick_center = event.position
 				_stick_pos = event.position

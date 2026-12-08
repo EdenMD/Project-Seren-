@@ -121,7 +121,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "api28-small-phone", api: 28, profile: "Nexus 5X", gpu: "swiftshader_indirect" }
+          - { name: "api28-small-phone", api: 28, profile: "Nexus 5X", gpu: "swangle_indirect" }
           - { name: "api31-phone", api: 31, profile: "pixel_6", gpu: "swangle_indirect" }
           - { name: "api34-tablet", api: 34, profile: "pixel_c", gpu: "swangle_indirect" }
           - { name: "api35-phone", api: 35, profile: "pixel_6", gpu: "swangle_indirect" }

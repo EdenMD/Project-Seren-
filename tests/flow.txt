@@ -39,11 +39,13 @@ shot launch
 section Joystick movement
 stick upright 3.5 | shot moving 2
 wait 1
+expect_log SEREN: moved
 shot after_move
 
 section Jump button
 jump 2.5 | shot jumping 1
 wait 1
+expect_log SEREN: jumped
 shot end
 expect_alive
 expect_no_log FATAL EXCEPTION
