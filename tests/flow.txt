@@ -33,6 +33,7 @@ launch
 wait 20
 expect_alive
 expect_log SEREN: ready
+expect_no_log Program linking failed
 shot launch
 
 section Joystick movement

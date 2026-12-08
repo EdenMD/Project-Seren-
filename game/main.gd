@@ -28,9 +28,6 @@ func _build_environment() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.82, 0.84, 0.88)
 	env.ambient_light_energy = 1.0
-	env.fog_enabled = true
-	env.fog_light_color = Color.WHITE
-	env.fog_density = 0.012
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -38,7 +35,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55.0, -35.0, 0.0)
 	sun.light_energy = 0.9
-	sun.shadow_enabled = true
+	sun.shadow_enabled = false  # keeps shaders small enough for weak GPUs / emulators
 	add_child(sun)
 
 
@@ -129,7 +126,7 @@ func _build_ui() -> void:
 	layer.add_child(hud)
 
 	var label := Label.new()
-	label.text = "SEREN - pipeline test (patch8)"
+	label.text = "SEREN - pipeline test (patch10)"
 	label.position = Vector2(24, 16)
 	label.add_theme_color_override("font_color", Color.BLACK)
 	label.add_theme_font_size_override("font_size", 26)

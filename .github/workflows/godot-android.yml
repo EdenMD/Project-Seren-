@@ -141,34 +141,17 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-test.sh ${{ matrix.name }} tests/flow.txt
 
-      - name: Hand over results (temporary)
+      - name: Upload screenshots (${{ matrix.name }})
+        id: shots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: shots-${{ matrix.name }}
-          path: shots
-          retention-days: 1
+          name: screenshots-${{ matrix.name }}
+          path: shots/${{ matrix.name }}
           compression-level: 0
           if-no-files-found: warn
 
-  collect:
-    needs: test
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Merge every device's results into ONE artifact
-        id: merge
-        uses: actions/upload-artifact/merge@v4
-        with:
-          name: test-results
-          pattern: shots-*
-          delete-merged: true
-          retention-days: 7
-
-      - name: Link to results in run summary
+      - name: Link to screenshots in run summary
         if: always()
         run: |
-          echo "### Test results (all devices, one zip)" >> "$GITHUB_STEP_SUMMARY"
-          echo "[Download test-results.zip](${{ steps.merge.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "If that link is empty: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download screenshots-${{ matrix.name }}](${{ steps.shots.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"

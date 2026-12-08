@@ -26,6 +26,11 @@ if ! grep -q Success "$OUT/install.log"; then
   exit 1
 fi
 
+# Keep emulator pop-ups out of the screenshots
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null 2>&1
+
 adb logcat -c
 echo "== running flow: $FLOW =="
 python3 .github/scripts/run_flow.py "$FLOW" "$OUT" "$NAME"
