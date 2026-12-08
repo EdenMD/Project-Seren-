@@ -86,11 +86,18 @@ jobs:
           "$BT/apksigner" verify --verbose "$APK" | head -8 || true
 
       - name: Upload APK
+        id: apk
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.APK_NAME }}-apk-${{ github.run_number }}
           path: build/${{ env.APK_NAME }}.apk
           if-no-files-found: error
+
+      - name: Link to APK in run summary
+        if: always()
+        run: |
+          echo "### APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download ${APK_NAME}.apk (zip)](${{ steps.apk.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
 
   # ---------------------------------------------------------------------------
   # Run the APK on emulators (different Android versions / screen sizes)
@@ -150,9 +157,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Merge every device's results into ONE artifact
+        id: merge
         uses: actions/upload-artifact/merge@v4
         with:
           name: test-results
           pattern: shots-*
           delete-merged: true
           retention-days: 7
+
+      - name: Link to results in run summary
+        if: always()
+        run: |
+          echo "### Test results (all devices, one zip)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Download test-results.zip](${{ steps.merge.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "If that link is empty: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}#artifacts" >> "$GITHUB_STEP_SUMMARY"
