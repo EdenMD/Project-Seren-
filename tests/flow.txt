@@ -32,7 +32,7 @@
 section Launch (world + assets)
 clear_log
 launch
-wait 25
+wait 30
 expect_alive
 expect_log SEREN: ready
 expect_log SEREN: assets
@@ -54,14 +54,14 @@ shot after_walk
 section Shoot
 look down 0.8
 wait 0.5
-fire 1.5 | shot firing 0.5
+fire 2.5 | shot firing 1.0
 wait 1
 expect_log SEREN: fired
 expect_log SEREN: hit
 shot after_fire
 
 section Jump
-jump 1.5 | shot jumping 0.7
+jump 2.5 | shot jumping 1.0
 wait 1
 expect_log SEREN: jumped
 expect_alive

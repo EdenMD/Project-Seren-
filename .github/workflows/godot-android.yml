@@ -85,23 +85,22 @@ jobs:
         run: |
           set -e
           mkdir -p "$GITHUB_WORKSPACE/build"
-          # phone build (arm64 only = small) and emulator build (x86_64 only, used by the tests)
-          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$GITHUB_WORKSPACE/build/${APK_NAME}.apk"
+          # one small APK per CPU type (+ an x86_64 one used only by the emulator tests)
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android-arm64" "$GITHUB_WORKSPACE/build/${APK_NAME}-arm64.apk"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android-arm32" "$GITHUB_WORKSPACE/build/${APK_NAME}-arm32.apk"
           godot --headless --path "$PROJECT_DIR" --export-debug "Android-x86_64" "$GITHUB_WORKSPACE/build/${APK_NAME}-emulator.apk"
           ls -lh "$GITHUB_WORKSPACE/build"
-          test -s "$GITHUB_WORKSPACE/build/${APK_NAME}.apk"
-          test -s "$GITHUB_WORKSPACE/build/${APK_NAME}-emulator.apk"
+          for f in arm64 arm32 emulator; do test -s "$GITHUB_WORKSPACE/build/${APK_NAME}-$f.apk"; done
 
-      - name: Diagnose APK (compatibility info)
+      - name: Diagnose APKs (compatibility info)
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.1"
-          APK="$GITHUB_WORKSPACE/build/${APK_NAME}.apk"
-          echo "=== manifest summary ==="
-          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|uses-feature|uses-gl|native-code|compileSdk)" || true
-          echo "=== 16 KB alignment check ==="
-          "$BT/zipalign" -c -P 16 -v 4 "$APK" | grep -E "\\.so|Verification" || true
-          echo "=== signature ==="
-          "$BT/apksigner" verify --verbose "$APK" | head -8 || true
+          for v in arm64 arm32; do
+            APK="$GITHUB_WORKSPACE/build/${APK_NAME}-$v.apk"
+            echo "=== $v: $(du -h "$APK" | cut -f1) ==="
+            "$BT/aapt2" dump badging "$APK" | grep -E "^(package|sdkVersion|targetSdkVersion|native-code)" || true
+            "$BT/apksigner" verify "$APK" && echo "signature ok"
+          done
 
       - name: Pass emulator APK to the test job (cache, not an artifact)
         uses: actions/cache/save@v4
@@ -119,14 +118,15 @@ jobs:
           echo "" >> notes.txt
           echo "Commit: ${GITHUB_SHA}" >> notes.txt
           gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TAG" "build/${APK_NAME}.apk" \
+          gh release create "$TAG" "build/${APK_NAME}-arm64.apk" "build/${APK_NAME}-arm32.apk" \
             --title "Seren build ${{ github.run_number }}" \
             --notes-file notes.txt --target "$GITHUB_SHA"
           URL="$(gh release view "$TAG" --json url -q .url)"
           {
-            echo "### APK (bare file, not zipped)"
+            echo "### APKs (bare files, not zipped)"
             echo "- This build: ${URL}"
-            echo "- Always the newest: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${APK_NAME}.apk"
+            echo "- **Seren-arm64.apk** - most phones: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${APK_NAME}-arm64.apk"
+            echo "- **Seren-arm32.apk** - older / 32-bit phones (use if arm64 says 'not compatible'): https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${APK_NAME}-arm32.apk"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "Release: $URL"
 
@@ -186,6 +186,8 @@ jobs:
       - name: Zip screenshots and upload to GoFile
         if: always()
         run: |
+          pip install --quiet pillow || true
+          [ -d "shots/${{ matrix.name }}" ] && python3 .github/scripts/compress_shots.py "shots/${{ matrix.name }}" || true
           if [ -d "shots/${{ matrix.name }}" ]; then
             (cd shots && zip -qr "../screenshots-${{ matrix.name }}.zip" "${{ matrix.name }}")
           fi

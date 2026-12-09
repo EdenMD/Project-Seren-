@@ -10,6 +10,8 @@ var move := Vector2.ZERO
 var look_delta := Vector2.ZERO
 var jump_held := false
 var fire_held := false
+var jump_tapped := false   # set on press, cleared by the game (never missed, even at low fps)
+var fire_tapped := false
 
 var _stick_id := -1
 var _stick_center := Vector2.ZERO
@@ -51,9 +53,11 @@ func _input(event: InputEvent) -> void:
 			if _jump_id == -1 and pos.distance_to(_jump_center()) < JUMP_RADIUS + 25.0:
 				_jump_id = event.index
 				jump_held = true
+				jump_tapped = true
 			elif _fire_id == -1 and pos.distance_to(_fire_center()) < FIRE_RADIUS + 25.0:
 				_fire_id = event.index
 				fire_held = true
+				fire_tapped = true
 			elif _stick_id == -1 and pos.x < _vp().x * 0.4:
 				_stick_id = event.index
 				_stick_center = pos

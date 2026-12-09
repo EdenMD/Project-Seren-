@@ -15,6 +15,9 @@ var cam: Camera3D
 var hud: Control
 var gun: Node3D
 var flash: MeshInstance3D
+var fps_label: Label
+var _low := false          # emulator test build: lighter rendering so tests run fast
+var _fps_timer := 0.0
 
 var _assets: Dictionary = {}
 var _pitch := 0.0
@@ -27,6 +30,9 @@ var _logged_hit := false
 
 
 func _ready() -> void:
+	_low = OS.has_feature("emulator")
+	if _low:
+		get_viewport().scaling_3d_scale = 0.5
 	if ResourceLoader.exists("res://assets/manifest.gd"):
 		var m: Script = load("res://assets/manifest.gd")
 		if m != null:
@@ -74,7 +80,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
 	sun.light_energy = 1.3
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not _low
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
@@ -155,7 +161,7 @@ func _scatter_props() -> int:
 	var models: Array = _assets.get("models", [])
 	var cache := {}
 	var placed := 0
-	for i in 40:
+	for i in (14 if _low else 40):
 		var angle := rng.randf() * TAU
 		var dist := rng.randf_range(7.0, 70.0)
 		var pos := Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
@@ -245,13 +251,20 @@ func _build_ui() -> void:
 	hud = preload("res://hud.gd").new()
 	layer.add_child(hud)
 	var label := Label.new()
-	label.text = "SEREN - first person test (patch14)"
+	label.text = "SEREN - first person test (patch15)"
 	label.position = Vector2(24, 16)
 	label.add_theme_color_override("font_color", Color.WHITE)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 6)
 	label.add_theme_font_size_override("font_size", 24)
 	layer.add_child(label)
+	fps_label = Label.new()
+	fps_label.position = Vector2(24, 52)
+	fps_label.add_theme_color_override("font_color", Color(1, 1, 0.4))
+	fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	fps_label.add_theme_constant_override("outline_size", 6)
+	fps_label.add_theme_font_size_override("font_size", 22)
+	layer.add_child(fps_label)
 
 
 func _get_move_input() -> Vector2:
@@ -319,6 +332,11 @@ func _physics_process(delta: float) -> void:
 	if look != Vector2.ZERO:
 		_apply_look(look)
 
+	var want_jump: bool = hud.jump_held or hud.jump_tapped or Input.is_key_pressed(KEY_SPACE)
+	var want_fire: bool = hud.fire_held or hud.fire_tapped or Input.is_key_pressed(KEY_F)
+	hud.jump_tapped = false
+	hud.fire_tapped = false
+
 	var input := _get_move_input()
 	var dir: Vector3 = player.global_transform.basis * Vector3(input.x, 0.0, input.y)
 	dir.y = 0.0
@@ -327,7 +345,7 @@ func _physics_process(delta: float) -> void:
 
 	if not player.is_on_floor():
 		player.velocity.y -= GRAVITY * delta
-	elif hud.jump_held or Input.is_key_pressed(KEY_SPACE):
+	elif want_jump:
 		player.velocity.y = JUMP_VELOCITY
 		if not _logged_jump:
 			_logged_jump = true
@@ -339,9 +357,16 @@ func _physics_process(delta: float) -> void:
 		_logged_move = true
 		print("SEREN: moved")
 
-	if hud.fire_held or Input.is_key_pressed(KEY_F):
+	if want_fire:
 		_fire()
 
 	if player.position.y < -15.0:
 		player.position = Vector3(0, 1.0, 0)
 		player.velocity = Vector3.ZERO
+
+
+func _process(delta: float) -> void:
+	_fps_timer += delta
+	if _fps_timer >= 0.5:
+		_fps_timer = 0.0
+		fps_label.text = "FPS %d" % Engine.get_frames_per_second()
