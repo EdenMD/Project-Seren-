@@ -29,21 +29,31 @@
 #     stick up 4 | shot walking 2
 # ============================================================================
 
-section Launch (world + assets)
+section Launch (world + assets + model ring)
 clear_log
 launch
 wait 30
 expect_alive
 expect_log SEREN: ready
 expect_log SEREN: assets
+expect_log SEREN: gallery
 expect_no_log Program linking failed
 shot spawn
 
-section Look around
-look right 1.5 | shot turning 0.8
+section Look around the model ring
+look right 1.5 | shot ring1 0.8
 wait 1
 expect_log SEREN: looked
-shot after_turn
+look right 1.5 | shot ring2 0.8
+wait 1
+look right 1.5 | shot ring3 0.8
+wait 1
+look right 1.5 | shot ring4 0.8
+wait 1
+look right 1.5 | shot ring5 0.8
+wait 1
+look right 1.5 | shot ring6 0.8
+wait 1
 
 section Walk forward
 stick up 4 | shot walking 2

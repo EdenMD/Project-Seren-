@@ -68,13 +68,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: game/assets
-          key: assets-${{ hashFiles('tools/fetch_assets.py') }}
+          key: assets-${{ hashFiles('tools/fetch_assets.py', 'tools/fetch_packs.py', 'tools/asset_sources.txt') }}
 
       - name: Download open-source assets (Poly Haven, CC0)
         run: |
           python3 tools/fetch_assets.py "$PROJECT_DIR/assets" || echo "::warning::asset download failed - the game falls back to simple shapes"
           du -sh "$PROJECT_DIR/assets" 2>/dev/null || true
           cat "$PROJECT_DIR/assets/CREDITS.txt" 2>/dev/null || true
+
+      - name: Download open-source asset packs (tools/asset_sources.txt)
+        run: |
+          python3 tools/fetch_packs.py tools/asset_sources.txt "$PROJECT_DIR/assets" || echo "::warning::asset pack download failed - see log"
+          echo "----- PACKS REPORT -----"
+          cat "$PROJECT_DIR/assets/PACKS_REPORT.txt" 2>/dev/null || true
+          du -sh "$PROJECT_DIR/assets" 2>/dev/null || true
 
       - name: Import project resources
         run: |

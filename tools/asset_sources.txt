@@ -1,0 +1,9 @@
+# Asset packs the workflow downloads at build time (all CC0 / free commercial use).
+# format:   name | type | url
+#   type "zip"  = direct link to a .zip (GitHub: .../archive/HEAD.zip works)
+#   type "page" = a web page; every .zip link on it is downloaded (OpenGameArt pages)
+# Add or remove lines freely. Lines starting with # are ignored.
+# Tip: on a phone, long-press a download button -> "copy link address", paste it here.
+
+kaykit_adventurers | zip  | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/archive/HEAD.zip
+scifi_essentials   | page | https://opengameart.org/content/sci-fi-essentials-kit
