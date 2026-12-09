@@ -6,7 +6,7 @@ NAME="${1:-device}"
 FLOW="${2:-tests/flow.txt}"
 OUT="shots/${NAME}"
 mkdir -p "$OUT"
-APK="$(ls apk/*.apk | head -1)"
+APK="build/Seren-emulator.apk"
 
 {
   echo "Android : $(adb shell getprop ro.build.version.release) (API $(adb shell getprop ro.build.version.sdk))"

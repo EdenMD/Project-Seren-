@@ -4,22 +4,17 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write      # needed to publish the APK as a GitHub Release
+
 env:
   GODOT_VERSION: "4.5"
   PROJECT_DIR: game
   APK_NAME: Seren
-  RELEASE_TAG: ci-latest
-
-# Avoid two pushes racing on the same rolling release
-concurrency:
-  group: ci-release-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write   # required to create/update the release
 
     steps:
       - uses: actions/checkout@v4
@@ -69,6 +64,18 @@ jobs:
           sed -i 's/^          //' "$HOME"/.config/godot/editor_settings-*.tres
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION}.tres"
 
+      - name: Restore cached assets
+        uses: actions/cache@v4
+        with:
+          path: game/assets
+          key: assets-${{ hashFiles('tools/fetch_assets.py') }}
+
+      - name: Download open-source assets (Poly Haven, CC0)
+        run: |
+          python3 tools/fetch_assets.py "$PROJECT_DIR/assets" || echo "::warning::asset download failed - the game falls back to simple shapes"
+          du -sh "$PROJECT_DIR/assets" 2>/dev/null || true
+          cat "$PROJECT_DIR/assets/CREDITS.txt" 2>/dev/null || true
+
       - name: Import project resources
         run: |
           godot --headless --path "$PROJECT_DIR" --import || true
@@ -96,44 +103,42 @@ jobs:
           echo "=== signature ==="
           "$BT/apksigner" verify --verbose "$APK" | head -8 || true
 
-      - name: Publish APK to rolling release
-        id: apk
+      - name: Pass emulator APK to the test job (cache, not an artifact)
+        uses: actions/cache/save@v4
+        with:
+          path: build/Seren-emulator.apk
+          key: emu-apk-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Publish phone APK to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          set -e
-          # Create the rolling release once; subsequent runs reuse it.
-          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" \
-              --title "Latest CI build" \
-              --notes "Rolling debug APK — overwritten on every push to ${GITHUB_REF_NAME} (run #${GITHUB_RUN_NUMBER})." \
-              --prerelease
-          fi
-          # Replace the asset so a stale APK never lingers.
-          gh release upload "$RELEASE_TAG" \
-            "build/${APK_NAME}.apk#${APK_NAME}.apk" \
-            --clobber
-          # Expose the direct download URL for the summary.
-          echo "apk_url=https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${APK_NAME}.apk" >> "$GITHUB_OUTPUT"
+          TAG="build-${{ github.run_number }}"
+          git log -1 --pretty='%s' > notes.txt
+          echo "" >> notes.txt
+          echo "Commit: ${GITHUB_SHA}" >> notes.txt
+          gh release delete "$TAG" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TAG" "build/${APK_NAME}.apk" \
+            --title "Seren build ${{ github.run_number }}" \
+            --notes-file notes.txt --target "$GITHUB_SHA"
+          URL="$(gh release view "$TAG" --json url -q .url)"
+          {
+            echo "### APK (bare file, not zipped)"
+            echo "- This build: ${URL}"
+            echo "- Always the newest: https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/${APK_NAME}.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Release: $URL"
 
-      # Emulator APK is only consumed by the test job — a normal artifact is fine here.
-      - name: Upload emulator APK (for the test job)
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.APK_NAME }}-emulator-apk-${{ github.run_number }}
-          path: build/${{ env.APK_NAME }}-emulator.apk
-          retention-days: 1
-          if-no-files-found: error
-
-      - name: Link to APK in run summary
-        if: always()
+      - name: Keep only the newest 15 releases
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          echo "### APK" >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "${{ steps.apk.outputs.apk_url }}" ]; then
-            echo "[Download ${APK_NAME}.apk](${{ steps.apk.outputs.apk_url }}) — direct binary, no zip." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "Build step failed; no APK was published." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          gh release list --limit 200 --json tagName -q '.[15:][].tagName' | while read -r t; do
+            [ -n "$t" ] && gh release delete "$t" --cleanup-tag --yes
+          done
 
   # ---------------------------------------------------------------------------
   # Run the APK on emulators (different Android versions / screen sizes)
@@ -154,11 +159,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download APK
-        uses: actions/download-artifact@v4
+      - name: Get emulator APK from the build job
+        uses: actions/cache/restore@v4
         with:
-          name: ${{ env.APK_NAME }}-emulator-apk-${{ github.run_number }}
-          path: apk
+          path: build/Seren-emulator.apk
+          key: emu-apk-${{ github.run_id }}-${{ github.run_attempt }}
+          fail-on-cache-miss: true
 
       - name: Enable KVM
         run: |
@@ -177,17 +183,10 @@ jobs:
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: bash .github/scripts/emulator-test.sh ${{ matrix.name }} tests/flow.txt
 
-      - name: Upload screenshots (${{ matrix.name }})
-        id: shots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots-${{ matrix.name }}
-          path: shots/${{ matrix.name }}
-          compression-level: 0
-          if-no-files-found: warn
-
-      - name: Link to screenshots in run summary
+      - name: Zip screenshots and upload to GoFile
         if: always()
         run: |
-          echo "[Download screenshots-${{ matrix.name }}](${{ steps.shots.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+          if [ -d "shots/${{ matrix.name }}" ]; then
+            (cd shots && zip -qr "../screenshots-${{ matrix.name }}.zip" "${{ matrix.name }}")
+          fi
+          python3 .github/scripts/upload_zip.py "screenshots-${{ matrix.name }}.zip" "${{ matrix.name }}"

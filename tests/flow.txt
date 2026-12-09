@@ -10,9 +10,11 @@
 #  stop | clear_data             force-stop the app / wipe its saved data
 #  wait <seconds>
 #  shot <name>                   screenshot -> saved as 01_name.png, 02_... (auto-numbered)
-#  stick <dir> <seconds>         hold the joystick. dir: up down left right
+#  stick <dir> <seconds>         hold the move joystick. dir: up down left right
 #                                upleft upright downleft downright
+#  look <dir> <seconds>          drag on the right half = turn the camera (FPS look)
 #  jump <seconds>                hold the JUMP button
+#  fire <seconds>                hold the FIRE button
 #  tap <x%> <y%>                 tap, e.g.  tap 50% 80%   (pixels work too)
 #  hold <x%> <y%> <seconds>
 #  swipe <x1%> <y1%> <x2%> <y2%> <seconds>
@@ -24,28 +26,43 @@
 #  expect_no_log <regex>         FAIL if this appears in the log
 #
 #  Add  "| shot <name> <after-seconds>"  to a gesture to screenshot DURING it:
-#     stick right 3.5 | shot moving 2
+#     stick up 4 | shot walking 2
 # ============================================================================
 
-section Launch
+section Launch (world + assets)
 clear_log
 launch
-wait 20
+wait 25
 expect_alive
 expect_log SEREN: ready
+expect_log SEREN: assets
 expect_no_log Program linking failed
-shot launch
+shot spawn
 
-section Joystick movement
-stick upright 3.5 | shot moving 2
+section Look around
+look right 1.5 | shot turning 0.8
+wait 1
+expect_log SEREN: looked
+shot after_turn
+
+section Walk forward
+stick up 4 | shot walking 2
 wait 1
 expect_log SEREN: moved
-shot after_move
+shot after_walk
 
-section Jump button
-jump 2.5 | shot jumping 1
+section Shoot
+look down 0.8
+wait 0.5
+fire 1.5 | shot firing 0.5
+wait 1
+expect_log SEREN: fired
+expect_log SEREN: hit
+shot after_fire
+
+section Jump
+jump 1.5 | shot jumping 0.7
 wait 1
 expect_log SEREN: jumped
-shot end
 expect_alive
 expect_no_log FATAL EXCEPTION

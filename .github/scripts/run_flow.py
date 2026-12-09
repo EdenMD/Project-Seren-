@@ -131,6 +131,19 @@ def run_command(tokens, shot_spec):
         s = game_scale(w, h)
         jx, jy = int(w - 170 * s), int(h - 170 * s)
         return True, gesture([jx, jy, jx, jy], float(args[0]), shot_spec).strip()
+    if cmd == "fire":
+        w, h = screen_size()
+        s = game_scale(w, h)
+        fx, fy = int(w - 170 * s), int(h - 380 * s)
+        return True, gesture([fx, fy, fx, fy], float(args[0]), shot_spec).strip()
+    if cmd == "look":
+        # drag a finger on the right half of the screen (FPS camera look)
+        w, h = screen_size()
+        s = game_scale(w, h)
+        dx, dy = DIRS[args[0].lower()]
+        sx, sy = int(w * 0.62), int(h * 0.40)
+        ex, ey = int(sx + dx * 320 * s), int(sy + dy * 320 * s)
+        return True, gesture([sx, sy, ex, ey], float(args[1]), shot_spec).strip()
     if cmd == "tap":
         w, h = screen_size()
         x, y = coord(args[0], w), coord(args[1], h)
