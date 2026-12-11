@@ -11,3 +11,9 @@ Package: `com.edentech.seren`
 - No GitHub artifacts are used (they have a small storage quota).
 - World assets are downloaded from Poly Haven (CC0) at build time - see `CREDITS.md`.
 - `.github/debug.keystore` is a fixed debug key so new APKs install over old ones.
+
+## Screens (game/scripts)
+splash -> menu -> chapters -> briefing -> loading -> gameplay (main.tscn); store; settings.
+Autoloads: `Game` (settings, saves, progress), `Nav` (scene changes, back button), `Audio` (sfx).
+Story data lives in `scripts/chapters_data.gd`. UI is built in code and uses art from `game/art/`
+(a missing image falls back to a code-drawn placeholder).

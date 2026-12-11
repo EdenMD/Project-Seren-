@@ -5,74 +5,113 @@
 # ============================================================================
 #
 #  COMMANDS
-#  section <title>               heading in the report
-#  launch                        start the app            (restart = stop + start)
-#  stop | clear_data             force-stop the app / wipe its saved data
-#  wait <seconds>
-#  shot <name>                   screenshot -> saved as 01_name.png, 02_... (auto-numbered)
-#  stick <dir> <seconds>         hold the move joystick. dir: up down left right
-#                                upleft upright downleft downright
-#  look <dir> <seconds>          drag on the right half = turn the camera (FPS look)
-#  jump <seconds>                hold the JUMP button
-#  fire <seconds>                hold the FIRE button
-#  tap <x%> <y%>                 tap, e.g.  tap 50% 80%   (pixels work too)
-#  hold <x%> <y%> <seconds>
-#  swipe <x1%> <y1%> <x2%> <y2%> <seconds>
-#  key <back|home|menu|enter|space|number>
-#  rotate <landscape|portrait>
-#  clear_log                     only look at log lines printed after this point
-#  expect_alive                  FAIL if the app crashed/closed
-#  expect_log <regex>            FAIL unless the game printed this (GDScript print())
-#  expect_no_log <regex>         FAIL if this appears in the log
-#
-#  Add  "| shot <name> <after-seconds>"  to a gesture to screenshot DURING it:
-#     stick up 4 | shot walking 2
-# ============================================================================
-
-section Launch (world + assets + model ring)
+#  section Splash
 clear_log
 launch
-wait 30
-expect_alive
-expect_log SEREN: ready
-expect_log SEREN: assets
-expect_log SEREN: gallery
+wait_log SEREN: screen splash 120
+wait 1.6
+shot splash_studio
+wait 3.4
+shot splash_game
+wait_log SEREN: screen menu 60
+wait 3
+expect_no_log SCRIPT ERROR
+expect_no_log Parse Error
 expect_no_log Program linking failed
-shot spawn
+shot menu
 
-section Look around the model ring
-look right 1.5 | shot ring1 0.8
-wait 1
-expect_log SEREN: looked
-look right 1.5 | shot ring2 0.8
-wait 1
-look right 1.5 | shot ring3 0.8
-wait 1
-look right 1.5 | shot ring4 0.8
-wait 1
-look right 1.5 | shot ring5 0.8
-wait 1
-look right 1.5 | shot ring6 0.8
-wait 1
+section Chapters and the Android Back button
+tap_ui btn_chapters
+wait_log SEREN: screen chapters 30
+wait 3
+shot chapters
+key back
+wait_log SEREN: screen menu 30
+wait 2
+shot menu_after_back
 
-section Walk forward
-stick up 4 | shot walking 2
-wait 1
-expect_log SEREN: moved
-shot after_walk
+section Store
+tap_ui btn_store
+wait_log SEREN: screen store 30
+wait 3
+shot store
+tap_ui tab_outfits
+wait 2
+shot store_outfits
+tap_ui price_0
+wait_log SEREN: toast 15
+shot store_toast
+key back
+wait_log SEREN: screen menu 30
+wait 2
 
-section Shoot
-look down 0.8
-wait 0.5
-fire 2.5 | shot firing 1.0
-wait 1
-expect_log SEREN: fired
-expect_log SEREN: hit
-shot after_fire
+section Settings
+tap_ui btn_settings
+wait_log SEREN: screen settings 30
+wait 3
+shot settings
+tap_ui quality_0
+wait_log SEREN: setting quality 0 15
+tap_ui toggle_subtitles
+wait_log SEREN: setting subtitles 15
+shot settings_changed
+tap_ui quality_1
+wait_log SEREN: setting quality 1 15
+key back
+wait_log SEREN: screen menu 30
+wait 2
 
-section Jump
-jump 2.5 | shot jumping 1.0
+section Briefing and loading
+tap_ui btn_chapters
+wait_log SEREN: screen chapters 30
+wait 3
+tap_ui card_ch1
+wait_log SEREN: screen briefing 30
+wait 3
+shot briefing
+tap_ui btn_play
+wait_log SEREN: screen loading 30
 wait 1
-expect_log SEREN: jumped
+shot loading
+
+section Gameplay - the first event
+wait_log SEREN: screen gameplay 180
+wait_log SEREN: radio elias 60
+wait 2
+shot radio
+tap_ui btn_pause
+wait_log SEREN: paused 30
+wait 1
+shot paused
+key back
+wait_log SEREN: resumed 30
+wait_log SEREN: objective move start 90
+stick up 9 | shot walking 3
+wait_log SEREN: objective move done 90
+wait_log SEREN: objective look start 90
+look right 2
+wait_log SEREN: objective look done 90
+wait_log SEREN: objective fire start 90
+look down 1
+fire 3 | shot firing 1
+wait_log SEREN: objective fire done 90
+wait_log SEREN: objective jump start 90
+jump 3 | shot jumping 1
+wait_log SEREN: objective jump done 90
+wait_log SEREN: event-complete shown 90
+wait 3
+shot event_complete
+expect_log SEREN: saved
+
+section Back to the menu with progress
+tap_ui btn_event_continue
+wait_log SEREN: screen menu 60
+wait 3
+shot menu_with_progress
+tap_ui btn_chapters
+wait_log SEREN: screen chapters 30
+wait 3
+shot chapters_with_progress
 expect_alive
 expect_no_log FATAL EXCEPTION
+expect_no_log SCRIPT ERROR

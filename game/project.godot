@@ -3,10 +3,17 @@ config_version=5
 
 [application]
 
-config/name="Seren"
-run/main_scene="res://main.tscn"
+config/name="The Last Genesis"
+run/main_scene="res://scenes/splash.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://art/app/app_icon.webp"
+config/quit_on_go_back=false
+
+[autoload]
+
+Game="*res://scripts/game.gd"
+Audio="*res://scripts/audio.gd"
+Nav="*res://scripts/nav.gd"
 
 [display]
 
@@ -14,7 +21,11 @@ window/size/viewport_width=1280
 window/size/viewport_height=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
+window/handheld/orientation=4
+
+[gui]
+
+common/default_scroll_deadzone=16
 
 [rendering]
 

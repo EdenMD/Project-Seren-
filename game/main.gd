@@ -6,7 +6,25 @@ extends Node3D
 const SPEED := 5.0
 const JUMP_VELOCITY := 5.5
 const GRAVITY := 18.0
-const LOOK_SENS := 0.12      # degrees per screen pixel
+const LOOK_SENS := 0.12      # degrees per screen pixel (scaled by the Look speed setting)
+
+const UI = preload("res://scripts/ui.gd")
+const RadioScript = preload("res://scripts/radio.gd")
+const PauseScript = preload("res://scripts/pause_menu.gd")
+const Donut = preload("res://scripts/donut.gd")
+
+# The first event ("A Normal Day"): the Orchestrator (Dr. Venn) guides Seren step by step.
+const EVENT_ID := "prologue"
+const STEPS := [
+	{"id": "move", "emo": "neutral", "obj": "Walk forward",
+		"text": "Seren, can you hear me? Good. Start by walking forward. Slowly."},
+	{"id": "look", "emo": "neutral", "obj": "Look around",
+		"text": "Now look around. Tell me what you see."},
+	{"id": "fire", "emo": "worried", "obj": "Fire your weapon",
+		"text": "I know it is frightening, but you may need this. Fire at the ground."},
+	{"id": "jump", "emo": "neutral", "obj": "Jump",
+		"text": "Last test. Jump for me."},
+]
 const GUN_REST := Vector3(0.22, -0.2, -0.45)
 
 # Props you drop into game/props/<name>.glb  ->  target size in metres (longest horizontal side)
@@ -20,6 +38,18 @@ var hud: Control
 var gun: Node3D
 var flash: MeshInstance3D
 var fps_label: Label
+var obj_label: Label
+var radio = null
+var _pause = null
+var _look_sens := LOOK_SENS
+var _quality := 1
+var _step := -1
+var _step_wait := 0.0
+var _start_pos := Vector3.ZERO
+var _yaw_acc := 0.0
+var _did_fire := false
+var _did_jump := false
+var _event_done := false
 var _low := false          # emulator test build: lighter rendering so tests run fast
 var _fps_timer := 0.0
 
@@ -34,9 +64,14 @@ var _logged_hit := false
 
 
 func _ready() -> void:
+	Nav.register(scene_file_path)
 	_low = OS.has_feature("emulator")
+	_quality = int(Game.settings.get("quality", 1))
+	_look_sens = LOOK_SENS * float(Game.settings.get("look", 1.0))
 	if _low:
 		get_viewport().scaling_3d_scale = 0.5
+	elif _quality == 0:
+		get_viewport().scaling_3d_scale = 0.7
 	if ResourceLoader.exists("res://assets/manifest.gd"):
 		var m: Script = load("res://assets/manifest.gd")
 		if m != null:
@@ -52,6 +87,9 @@ func _ready() -> void:
 	print("SEREN: assets sky=%s ground=%d models=%d props=%d" % [
 		str(_assets.get("sky", "") != ""), _assets.get("ground", {}).size(), _assets.get("models", []).size(), props])
 	print("SEREN: gallery models=%d animated=%d packs=%d" % gallery)
+	print("SEREN: screen gameplay")
+	_start_pos = player.position
+	get_tree().create_timer(1.6).timeout.connect(_begin_step.bind(0))
 
 
 func _tex(path: String) -> Texture2D:
@@ -87,7 +125,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
 	sun.light_energy = 1.3
-	sun.shadow_enabled = not _low
+	sun.shadow_enabled = (not _low) and _quality > 0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 60.0
 	add_child(sun)
@@ -168,7 +206,7 @@ func _scatter_props() -> int:
 	var models: Array = _assets.get("models", [])
 	var cache := {}
 	var placed := 0
-	for i in (14 if _low else 40):
+	for i in (14 if (_low or _quality == 0) else 40):
 		var angle := rng.randf() * TAU
 		var dist := rng.randf_range(7.0, 70.0)
 		var pos := Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
@@ -368,21 +406,152 @@ func _build_ui() -> void:
 	add_child(layer)
 	hud = preload("res://hud.gd").new()
 	layer.add_child(hud)
-	var label := Label.new()
-	label.text = "SEREN - first person test (patch17)"
-	label.position = Vector2(24, 16)
-	label.add_theme_color_override("font_color", Color.WHITE)
-	label.add_theme_color_override("font_outline_color", Color.BLACK)
-	label.add_theme_constant_override("outline_size", 6)
-	label.add_theme_font_size_override("font_size", 24)
-	layer.add_child(label)
-	fps_label = Label.new()
-	fps_label.position = Vector2(24, 52)
-	fps_label.add_theme_color_override("font_color", Color(1, 1, 0.4))
-	fps_label.add_theme_color_override("font_outline_color", Color.BLACK)
+
+	obj_label = UI.label("", 26, UI.TEXT, true)
+	obj_label.position = Vector2(28, 20)
+	obj_label.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
+	obj_label.add_theme_constant_override("outline_size", 8)
+	layer.add_child(obj_label)
+
+	fps_label = UI.label("", 20, Color(1, 1, 0.5), true)
+	fps_label.position = Vector2(28, 58)
+	fps_label.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
 	fps_label.add_theme_constant_override("outline_size", 6)
-	fps_label.add_theme_font_size_override("font_size", 22)
 	layer.add_child(fps_label)
+
+	var pause_btn := UI.icon_button("icon_pause", 84)
+	pause_btn.anchor_left = 1.0
+	pause_btn.anchor_right = 1.0
+	pause_btn.offset_left = -108
+	pause_btn.offset_right = -24
+	pause_btn.offset_top = 16
+	pause_btn.offset_bottom = 100
+	pause_btn.pressed.connect(_toggle_pause)
+	layer.add_child(pause_btn)
+	UI.target(pause_btn, "btn_pause")
+
+	radio = RadioScript.new()
+	layer.add_child(radio)
+
+
+# ---- pause / Android Back ----------------------------------------------------
+func on_back() -> bool:
+	_toggle_pause()
+	return true
+
+
+func _toggle_pause() -> void:
+	if _pause != null:
+		_pause.queue_free()
+		_pause = null
+		get_tree().paused = false
+		print("SEREN: resumed")
+		return
+	_pause = PauseScript.new()
+	_pause.resumed.connect(_toggle_pause)
+	add_child(_pause)
+	get_tree().paused = true
+
+
+# ---- the Orchestrator: guides the player through the event ---------------------
+func _begin_step(i: int) -> void:
+	if i >= STEPS.size():
+		_finish_event()
+		return
+	_step = i
+	var st: Dictionary = STEPS[i]
+	_did_fire = false
+	_did_jump = false
+	_yaw_acc = 0.0
+	_start_pos = player.position
+	obj_label.text = "OBJECTIVE:  " + str(st["obj"])
+	radio.say("elias", str(st["text"]))
+	print("SEREN: objective %s start" % str(st["id"]))
+
+
+func _step_done() -> bool:
+	var st: Dictionary = STEPS[_step]
+	match str(st["id"]):
+		"move":
+			var d := player.position - _start_pos
+			return Vector2(d.x, d.z).length() >= 3.0
+		"look":
+			return _yaw_acc >= 25.0
+		"fire":
+			return _did_fire
+		"jump":
+			return _did_jump
+	return false
+
+
+func _check_step(delta: float) -> void:
+	if _step < 0 or _event_done:
+		return
+	if _step_wait > 0.0:
+		_step_wait -= delta
+		if _step_wait <= 0.0:
+			_begin_step(_step + 1)
+		return
+	if _step_done():
+		print("SEREN: objective %s done" % str(STEPS[_step]["id"]))
+		Audio.play("objective")
+		obj_label.text = "OBJECTIVE COMPLETE"
+		_step_wait = 2.2
+
+
+func _finish_event() -> void:
+	if _event_done:
+		return
+	_event_done = true
+	var before := Game.chapter_progress(Game.selected_chapter)
+	Game.complete_event(EVENT_ID)
+	var after := Game.chapter_progress(Game.selected_chapter)
+	obj_label.text = ""
+	radio.say("elias", "That is it. You did well, Seren. Come back to me.", 2.0)
+	UI.toast(self, "Progress saved", "icon_saved")
+	print("SEREN: event %s complete" % EVENT_ID)
+	get_tree().create_timer(2.6).timeout.connect(_show_event_complete.bind(before, after))
+
+
+func _show_event_complete(before: float, after: float) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 70
+	add_child(layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.04, 0.08, 0.66)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var p := UI.panel()
+	center.add_child(p)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(560, 0)
+	v.add_theme_constant_override("separation", 10)
+	p.add_child(v)
+	var t := UI.label("EVENT COMPLETE", 50, UI.AMBER, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := UI.label("A NORMAL DAY", 28, UI.TEXT, true)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	var d := Donut.new()
+	d.custom_minimum_size = Vector2(230, 230)
+	d.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(d)
+	d.set_value(before, false)
+	d.set_value(after, true)
+	var gain := int(round((after - before) * 100.0))
+	var l := UI.label("CHAPTER ONE  +%d%%" % gain if gain > 0 else "CHAPTER ONE", 26, UI.CYAN, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(l)
+	var btn := UI.button("CONTINUE", "primary", 32, 78)
+	btn.pressed.connect(func(): Nav.go_root("res://scenes/menu.tscn"))
+	v.add_child(btn)
+	UI.target(btn, "btn_event_continue")
+	Audio.play("ui_confirm")
+	print("SEREN: event-complete shown")
 
 
 func _get_move_input() -> Vector2:
@@ -402,8 +571,9 @@ func _apply_look(d: Vector2) -> void:
 	if not _logged_look and d.length() > 1.0:
 		_logged_look = true
 		print("SEREN: looked")
-	player.rotate_y(deg_to_rad(-d.x * LOOK_SENS))
-	_pitch = clampf(_pitch - d.y * LOOK_SENS, -80.0, 80.0)
+	_yaw_acc += absf(d.x) * _look_sens
+	player.rotate_y(deg_to_rad(-d.x * _look_sens))
+	_pitch = clampf(_pitch - d.y * _look_sens, -80.0, 80.0)
 	head.rotation_degrees.x = _pitch
 
 
@@ -411,6 +581,8 @@ func _fire() -> void:
 	if _fire_cd > 0.0:
 		return
 	_fire_cd = 0.18
+	_did_fire = true
+	Audio.play("shoot", -4.0)
 	if not _logged_fire:
 		_logged_fire = true
 		print("SEREN: fired")
@@ -465,6 +637,8 @@ func _physics_process(delta: float) -> void:
 		player.velocity.y -= GRAVITY * delta
 	elif want_jump:
 		player.velocity.y = JUMP_VELOCITY
+		_did_jump = true
+		Audio.play("jump", -3.0)
 		if not _logged_jump:
 			_logged_jump = true
 			print("SEREN: jumped")
@@ -477,6 +651,8 @@ func _physics_process(delta: float) -> void:
 
 	if want_fire:
 		_fire()
+
+	_check_step(delta)
 
 	if player.position.y < -15.0:
 		player.position = Vector3(0, 1.0, 0)

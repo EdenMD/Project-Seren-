@@ -27,6 +27,23 @@ DIRS = {
 KEYS = {"back": "4", "home": "3", "menu": "82", "enter": "66", "space": "62", "recent": "187"}
 
 
+mark_id = 0
+
+
+def set_mark():
+    """Writes a marker line into logcat; wait_log only looks at lines AFTER the latest marker."""
+    global mark_id
+    mark_id += 1
+    subprocess.run(["adb", "shell", "log", "-p", "i", "-t", "SERENFLOW", "MARK%d" % mark_id], capture_output=True)
+    time.sleep(0.4)
+
+
+def log_since_mark():
+    text = logcat()
+    i = text.rfind("MARK%d" % mark_id) if mark_id else -1
+    return text[i:] if i >= 0 else text
+
+
 def adb(*args):
     return subprocess.run(["adb", *args], capture_output=True, text=True).stdout
 
@@ -93,12 +110,42 @@ def alive():
 def run_command(tokens, shot_spec):
     cmd, args = tokens[0].lower(), tokens[1:]
 
+    if cmd == "mark":
+        set_mark()
+        return True, ""
+    if cmd == "wait_log":
+        timeout = 30.0
+        words = list(args)
+        if words and re.fullmatch(r"[0-9]+", words[-1]):
+            timeout = float(words.pop())
+        pattern = " ".join(words)
+        end = time.time() + timeout
+        started = time.time()
+        while time.time() < end:
+            if re.search(pattern, log_since_mark()):
+                return True, ""
+            if time.time() - started > 20 and not alive():
+                return False, "app is not running (crashed?) while waiting for: " + pattern
+            time.sleep(1.0)
+        return False, "not seen within %ds: %s" % (timeout, pattern)
+    if cmd == "tap_ui":
+        # find the screen position the game printed for this UI element: "SEREN: target <name> <x> <y>"
+        found = re.findall(r"SEREN: target %s ([0-9.]+) ([0-9.]+)" % re.escape(args[0]), logcat())
+        if not found:
+            return False, "no UI target named '%s' in the log" % args[0]
+        fx, fy = float(found[-1][0]), float(found[-1][1])
+        w, h = screen_size()
+        x, y = int(fx * w), int(fy * h)
+        set_mark()
+        adb("shell", "input", "swipe", str(x), str(y), str(x), str(y), "120")
+        return True, "(%d,%d)" % (x, y)
     if cmd == "wait":
         time.sleep(float(args[0]))
         return True, ""
     if cmd == "shot":
         return True, take_shot(args[0])
     if cmd == "launch":
+        set_mark()
         adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
         return True, ""
     if cmd == "restart":
@@ -113,6 +160,7 @@ def run_command(tokens, shot_spec):
         adb("shell", "pm", "clear", PKG)
         return True, ""
     if cmd == "key":
+        set_mark()
         adb("shell", "input", "keyevent", KEYS.get(args[0].lower(), args[0]))
         return True, ""
     if cmd == "rotate":

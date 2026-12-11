@@ -5,6 +5,9 @@ extends Control
 const STICK_RADIUS := 110.0
 const JUMP_RADIUS := 80.0
 const FIRE_RADIUS := 80.0
+const ART := "res://art/hud/"
+
+var _tex := {}
 
 var move := Vector2.ZERO
 var look_delta := Vector2.ZERO
@@ -46,9 +49,22 @@ func _stick_home() -> Vector2:
 	return Vector2(200.0, _vp().y - 190.0)
 
 
+func _t(n: String) -> Texture2D:
+	if not _tex.has(n):
+		var p := ART + n + ".webp"
+		_tex[n] = load(p) if ResourceLoader.exists(p) else null
+	return _tex[n]
+
+
+func _in_pause_zone(pos: Vector2) -> bool:
+	return pos.x > _vp().x - 130.0 and pos.y < 120.0
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var pos: Vector2 = event.position
+		if event.pressed and _in_pause_zone(pos):
+			return
 		if event.pressed:
 			if _jump_id == -1 and pos.distance_to(_jump_center()) < JUMP_RADIUS + 25.0:
 				_jump_id = event.index
@@ -88,28 +104,38 @@ func _input(event: InputEvent) -> void:
 			look_delta += event.relative
 
 
+func _img(n: String, center: Vector2, diameter: float, tint: Color = Color.WHITE) -> bool:
+	var t := _t(n)
+	if t == null:
+		return false
+	draw_texture_rect(t, Rect2(center - Vector2(diameter, diameter) / 2.0, Vector2(diameter, diameter)), false, tint)
+	return true
+
+
 func _draw() -> void:
 	var c := _stick_center if _stick_id != -1 else _stick_home()
 	var k := _stick_pos if _stick_id != -1 else c
-	draw_circle(c, STICK_RADIUS, Color(0, 0, 0, 0.12))
-	draw_arc(c, STICK_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0)
-	draw_circle(k, 46.0, Color(1, 1, 1, 0.45))
+	if not _img("hud_stick_base", c, STICK_RADIUS * 2.2, Color(1, 1, 1, 0.8)):
+		draw_circle(c, STICK_RADIUS, Color(0, 0, 0, 0.12))
+		draw_arc(c, STICK_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0)
+	if not _img("hud_stick_knob", k, 108.0, Color(1, 1, 1, 0.95)):
+		draw_circle(k, 46.0, Color(1, 1, 1, 0.45))
 
-	var font := ThemeDB.fallback_font
 	var j := _jump_center()
-	draw_circle(j, JUMP_RADIUS, Color(0.2, 0.4, 0.9, 0.6 if jump_held else 0.35))
-	draw_arc(j, JUMP_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.6), 3.0)
-	draw_string(font, Vector2(j.x - 80.0, j.y + 10.0), "JUMP", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 28, Color.WHITE)
+	var jd := JUMP_RADIUS * 2.0 * (0.92 if jump_held else 1.0)
+	if not _img("hud_btn_jump", j, jd, Color(1, 1, 1, 1.0 if jump_held else 0.9)):
+		draw_circle(j, JUMP_RADIUS, Color(0.2, 0.4, 0.9, 0.5))
+		draw_string(ThemeDB.fallback_font, Vector2(j.x - 80.0, j.y + 10.0), "JUMP", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 28, Color.WHITE)
 
 	var f := _fire_center()
-	draw_circle(f, FIRE_RADIUS, Color(0.9, 0.2, 0.2, 0.65 if fire_held else 0.35))
-	draw_arc(f, FIRE_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.6), 3.0)
-	draw_string(font, Vector2(f.x - 80.0, f.y + 10.0), "FIRE", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 28, Color.WHITE)
+	var fd := FIRE_RADIUS * 2.0 * (0.92 if fire_held else 1.0)
+	if not _img("hud_btn_fire", f, fd, Color(1, 1, 1, 1.0 if fire_held else 0.9)):
+		draw_circle(f, FIRE_RADIUS, Color(0.9, 0.2, 0.2, 0.5))
+		draw_string(ThemeDB.fallback_font, Vector2(f.x - 80.0, f.y + 10.0), "FIRE", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 28, Color.WHITE)
 
-	# Crosshair
 	var m := _vp() / 2.0
-	draw_line(m + Vector2(-14, 0), m + Vector2(-5, 0), Color(1, 1, 1, 0.9), 2.0)
-	draw_line(m + Vector2(5, 0), m + Vector2(14, 0), Color(1, 1, 1, 0.9), 2.0)
-	draw_line(m + Vector2(0, -14), m + Vector2(0, -5), Color(1, 1, 1, 0.9), 2.0)
-	draw_line(m + Vector2(0, 5), m + Vector2(0, 14), Color(1, 1, 1, 0.9), 2.0)
-	draw_circle(m, 1.5, Color(1, 0.3, 0.3, 0.9))
+	if not _img("hud_crosshair", m, 64.0, Color(1, 1, 1, 0.9)):
+		draw_line(m + Vector2(-14, 0), m + Vector2(-5, 0), Color(1, 1, 1, 0.9), 2.0)
+		draw_line(m + Vector2(5, 0), m + Vector2(14, 0), Color(1, 1, 1, 0.9), 2.0)
+		draw_line(m + Vector2(0, -14), m + Vector2(0, -5), Color(1, 1, 1, 0.9), 2.0)
+		draw_line(m + Vector2(0, 5), m + Vector2(0, 14), Color(1, 1, 1, 0.9), 2.0)
