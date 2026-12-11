@@ -18,6 +18,23 @@ const FONT_SEMI := "res://assets/fonts/Rajdhani-SemiBold.ttf"
 
 static var _fonts: Dictionary = {}
 
+# Rounds the corners of a TextureRect (mask computed from the rect's own size).
+const ROUND_SHADER := """shader_type canvas_item;
+uniform float radius = 22.0;
+uniform vec2 rect_size = vec2(100.0, 100.0);
+varying vec2 local;
+void vertex() {
+	local = VERTEX;
+}
+void fragment() {
+	vec2 p = local - rect_size * 0.5;
+	vec2 b = rect_size * 0.5 - vec2(radius);
+	vec2 d = abs(p) - b;
+	float dist = length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0) - radius;
+	COLOR.a *= 1.0 - smoothstep(-1.5, 0.5, dist);
+}
+"""
+
 
 # ---------------------------------------------------------------- resources
 static func font(path: String) -> Font:
@@ -318,6 +335,22 @@ static func slider(min_v: float, max_v: float, value: float, step: float = 0.01)
 	s.add_theme_icon_override("grabber_highlight", knob)
 	s.add_theme_icon_override("grabber_disabled", knob)
 	return s
+
+
+static func round_image(r: TextureRect, radius: float = 22.0) -> void:
+	var sh := Shader.new()
+	sh.code = ROUND_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("radius", radius)
+	r.material = m
+	r.resized.connect(_update_round.bind(r))
+	_update_round(r)
+
+
+static func _update_round(r: TextureRect) -> void:
+	if r.material is ShaderMaterial:
+		(r.material as ShaderMaterial).set_shader_parameter("rect_size", r.size)
 
 
 # --------------------------------------------------------------- safe area

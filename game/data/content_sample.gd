@@ -25,6 +25,22 @@ const DATA = {
 				{"name": "Pixel", "score": 9200}, {"name": "Orbit", "score": 8450}, {"name": "Sable", "score": 7100}
 			]
 		}
+		,{
+			"id": "ev_ironveil", "title": "IRON VEIL", "subtitle": "Break the machine blockade",
+			"description": "A blockade of Eidolon units has sealed the east gate. Punch through it as fast as you can.",
+			"image": "res://art/bg/bg_store.webp",
+			"start": "2020-01-01T00:00:00", "end": "2099-12-31T00:00:00",
+			"reward_credits": 400, "reward_shards": 15, "leaderboard_url": "", "mission_ready": false,
+			"sample_scores": [{"name": "Atlas", "score": 22100}, {"name": "Wren", "score": 19800}]
+		},
+		{
+			"id": "ev_nightwatch", "title": "NIGHT WATCH", "subtitle": "Survive until sunrise",
+			"description": "Defend the relay tower through the night. Every wave is harder than the last.",
+			"image": "res://art/bg/bg_menu.webp",
+			"start": "2020-01-01T00:00:00", "end": "2099-12-31T00:00:00",
+			"reward_credits": 600, "reward_shards": 30, "leaderboard_url": "", "mission_ready": false,
+			"sample_scores": [{"name": "Lumen", "score": 61000}, {"name": "Drift", "score": 57300}]
+		}
 	],
 	"chapters": [
 		{"id": "ch2", "title": "CLASSIFIED", "size_mb": 0, "url": "", "sha256": ""},

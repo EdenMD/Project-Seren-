@@ -26,15 +26,15 @@ func build() -> void:
 	body.add_child(left)
 	var box := Control.new()
 	box.custom_minimum_size = Vector2(0, 220)
-	box.clip_contents = true
 	var img := TextureRect.new()
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.round_image(img, 20.0)
 	box.add_child(img)
 	var edge := Panel.new()
-	edge.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.7), 12, 2, 0.2))
+	edge.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.7), 20, 2, 0.2))
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(edge)

@@ -1,12 +1,11 @@
 extends "res://scripts/screen.gd"
 ## Main menu: buttons in a right-hand column, live events (or the big logo) on the left.
 
+const MAX_TILES := 4
+
 var _left: Control
 var _events: Array = []
-var _ev_index := 0
-var _card_holder: Control
-var _dots: HBoxContainer
-var _countdown: Label
+var _cd_labels: Array = []      # [{label, ev}]
 var _timer: Timer
 
 
@@ -121,6 +120,7 @@ func _logo(width: float) -> TextureRect:
 func _build_left(vp: Vector2) -> void:
 	for c in _left.get_children():
 		c.queue_free()
+	_cd_labels.clear()
 	if _timer != null:
 		_timer.queue_free()
 		_timer = null
@@ -139,29 +139,35 @@ func _build_left(vp: Vector2) -> void:
 		_left.add_child(logo)
 		fade_in(logo, 0.1)
 		return
-	var small := _logo(minf(vp.x * 0.2, 330.0))
-	small.position = Vector2(0, 0)
+
+	var small := _logo(minf(vp.x * 0.19, 320.0))
 	_left.add_child(small)
 	fade_in(small, 0.1)
 
-	_card_holder = Control.new()
-	_card_holder.anchor_right = 1.0
-	_card_holder.anchor_top = 0.27
-	_card_holder.anchor_bottom = 0.93
-	_card_holder.offset_right = -10
-	_left.add_child(_card_holder)
+	var count := mini(_events.size(), MAX_TILES)
+	var cols := 1 if count == 1 else 2
+	var gap := 18.0
+	var right_w := clampf(vp.x * 0.26, 340.0, 420.0)
+	var avail_w := vp.x - 64.0 - right_w - 28.0 - 10.0
+	var rows := int(ceil(float(count) / float(cols)))
+	var avail_h := vp.y - 40.0 - small.size.y - 36.0
+	var tile_w := (avail_w - gap * float(cols - 1)) / float(cols)
+	var tile_h := minf(tile_w / 2.2, (avail_h - gap * float(rows - 1)) / float(rows))
 
-	_dots = HBoxContainer.new()
-	_dots.alignment = BoxContainer.ALIGNMENT_CENTER
-	_dots.add_theme_constant_override("separation", 10)
-	_dots.anchor_right = 1.0
-	_dots.anchor_top = 0.94
-	_dots.anchor_bottom = 1.0
-	_dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_left.add_child(_dots)
+	var grid := GridContainer.new()
+	grid.columns = cols
+	grid.add_theme_constant_override("h_separation", int(gap))
+	grid.add_theme_constant_override("v_separation", int(gap))
+	grid.anchor_right = 1.0
+	grid.anchor_bottom = 1.0
+	grid.offset_top = small.size.y + 22.0
+	grid.offset_right = -10.0
+	_left.add_child(grid)
+	for i in count:
+		var tile := _make_tile(_events[i], tile_w, tile_h, i)
+		grid.add_child(tile)
+		fade_in(tile, 0.15 + 0.08 * i)
 
-	_ev_index = 0
-	_show_event(0)
 	_timer = Timer.new()
 	_timer.wait_time = 1.0
 	_timer.autostart = true
@@ -169,81 +175,78 @@ func _build_left(vp: Vector2) -> void:
 	_left.add_child(_timer)
 
 
-func _show_event(i: int) -> void:
-	if _events.is_empty():
-		return
-	_ev_index = i % _events.size()
-	for c in _card_holder.get_children():
-		c.queue_free()
-	var ev: Dictionary = _events[_ev_index]
-	var card := Panel.new()
-	card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	card.clip_contents = true
-	card.add_theme_stylebox_override("panel", UI.flat(Color(0.05, 0.09, 0.17, 1.0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.8), 18, 3, 0.3))
-	_card_holder.add_child(card)
+func _make_tile(ev: Dictionary, w: float, h: float, idx: int) -> Control:
+	var radius := 22.0
+	var tile := Control.new()
+	tile.custom_minimum_size = Vector2(w, h)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 	var img := TextureRect.new()
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	img.offset_left = 4
-	img.offset_top = 4
-	img.offset_right = -4
-	img.offset_bottom = -4
 	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(img)
+	UI.round_image(img, radius)
+	tile.add_child(img)
 	_set_image(img, str(ev.get("image", "")))
 
 	var shade := TextureRect.new()
-	shade.texture = UI.gradient_v(0.0, 0.94)
+	shade.texture = UI.gradient_v(0.0, 0.92)
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.anchor_top = 0.3
-	shade.anchor_right = 1.0
-	shade.anchor_bottom = 1.0
-	shade.offset_left = 4
-	shade.offset_right = -4
-	shade.offset_bottom = -4
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(shade)
+	UI.round_image(shade, radius)
+	tile.add_child(shade)
+
+	var border := Panel.new()
+	border.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.75), int(radius), 3, 0.3))
+	border.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(border)
 
 	var tag := PanelContainer.new()
-	tag.add_theme_stylebox_override("panel", UI.flat(Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.9), Color(0, 0, 0, 0), 8, 0, 0.0))
-	tag.position = Vector2(22, 20)
-	var tl := UI.label("LIVE EVENT", 20, Color.WHITE, true)
-	tag.add_child(tl)
-	card.add_child(tag)
+	var ts := UI.flat(Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.92), Color(0, 0, 0, 0), 9, 0, 0.0)
+	ts.content_margin_left = 12
+	ts.content_margin_right = 12
+	ts.content_margin_top = 3
+	ts.content_margin_bottom = 3
+	tag.add_theme_stylebox_override("panel", ts)
+	tag.position = Vector2(16, 14)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_child(UI.label("LIVE", 18, Color.WHITE, true))
+	tile.add_child(tag)
 
+	var tsize := int(clampf(h * 0.13, 22.0, 40.0))
 	var info := VBoxContainer.new()
 	info.anchor_top = 1.0
 	info.anchor_bottom = 1.0
 	info.anchor_right = 1.0
-	info.offset_left = 26
-	info.offset_right = -26
-	info.offset_top = -176
-	info.offset_bottom = -20
-	info.add_theme_constant_override("separation", 2)
+	info.offset_left = 18
+	info.offset_right = -18
+	info.offset_top = -(h * 0.40)
+	info.offset_bottom = -14
+	info.add_theme_constant_override("separation", 0)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(info)
-	info.add_child(UI.label(str(ev.get("title", "")), 44, UI.TEXT, true))
-	info.add_child(UI.label(str(ev.get("subtitle", "")), 24, Color(0.82, 0.9, 0.96), false))
+	tile.add_child(info)
 	info.add_child(UI.spacer(false, true))
+	var title := UI.label(str(ev.get("title", "")), tsize, UI.TEXT, true)
+	title.clip_text = true
+	info.add_child(title)
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 14)
+	foot.add_theme_constant_override("separation", 8)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_countdown = UI.label(Content.remaining_text(ev), 24, UI.CYAN, true)
-	_countdown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	foot.add_child(_countdown)
+	var cd := UI.label(Content.remaining_text(ev), int(clampf(h * 0.09, 17.0, 24.0)), UI.CYAN, true)
+	cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	foot.add_child(cd)
 	foot.add_child(UI.spacer())
-	foot.add_child(UI.icon_rect("icon_currency_credits", 34))
-	foot.add_child(UI.label("+%d" % int(ev.get("reward_credits", 0)), 24, UI.AMBER, true))
-	foot.add_child(UI.icon_rect("icon_currency_shards", 34))
-	foot.add_child(UI.label("+%d" % int(ev.get("reward_shards", 0)), 24, UI.AMBER, true))
-	var go := UI.button("VIEW", "primary", 26, 54)
-	go.custom_minimum_size = Vector2(150, 54)
-	go.pressed.connect(_open_event)
-	foot.add_child(go)
+	var isz := int(clampf(h * 0.13, 24.0, 34.0))
+	foot.add_child(UI.icon_rect("icon_currency_credits", isz))
+	foot.add_child(UI.label("+%d" % int(ev.get("reward_credits", 0)), int(isz * 0.7), UI.AMBER, true))
+	foot.add_child(UI.icon_rect("icon_currency_shards", isz))
+	foot.add_child(UI.label("+%d" % int(ev.get("reward_shards", 0)), int(isz * 0.7), UI.AMBER, true))
 	info.add_child(foot)
+	_cd_labels.append({"label": cd, "ev": ev})
 
 	var hit := Button.new()
 	hit.flat = true
@@ -251,25 +254,21 @@ func _show_event(i: int) -> void:
 	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for st in ["normal", "hover", "pressed", "focus"]:
 		hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	hit.pressed.connect(_open_event)
-	card.add_child(hit)
-	# the VIEW button sits above the invisible full-card button, so keep it clickable
-	card.move_child(hit, 0)
-	card.move_child(hit, card.get_child_count() - 2)
-	UI.target(card, "event_card")
-	card.modulate.a = 0.0
-	card.create_tween().tween_property(card, "modulate:a", 1.0, 0.35)
+	hit.pressed.connect(_open_event.bind(str(ev["id"])))
+	hit.button_down.connect(_tile_down.bind(tile))
+	hit.button_up.connect(_tile_up.bind(tile))
+	tile.add_child(hit)
+	UI.target(tile, "event_card" if idx == 0 else "event_card_%d" % idx)
+	return tile
 
-	# page dots
-	for c in _dots.get_children():
-		c.queue_free()
-	if _events.size() > 1:
-		for k in _events.size():
-			var d := TextureRect.new()
-			d.texture = UI.dot(8, UI.CYAN if k == _ev_index else Color(1, 1, 1, 0.35))
-			d.custom_minimum_size = Vector2(16, 16)
-			d.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_dots.add_child(d)
+
+func _tile_down(tile: Control) -> void:
+	tile.pivot_offset = tile.size / 2.0
+	tile.create_tween().tween_property(tile, "scale", Vector2(0.97, 0.97), 0.06)
+
+
+func _tile_up(tile: Control) -> void:
+	tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.1)
 
 
 func _set_image(img: TextureRect, src: String) -> void:
@@ -278,24 +277,15 @@ func _set_image(img: TextureRect, src: String) -> void:
 		img.texture = t
 
 
-var _since_rotate := 0
-
-
 func _tick() -> void:
-	if _events.is_empty() or _countdown == null or not is_instance_valid(_countdown):
-		return
-	_countdown.text = Content.remaining_text(_events[_ev_index])
-	_since_rotate += 1
-	if _events.size() > 1 and _since_rotate >= 7:
-		_since_rotate = 0
-		_show_event(_ev_index + 1)
+	for e in _cd_labels:
+		if is_instance_valid(e["label"]):
+			e["label"].text = Content.remaining_text(e["ev"])
 
 
-func _open_event() -> void:
-	if _events.is_empty():
-		return
+func _open_event(id: String) -> void:
 	Audio.play("ui_confirm")
-	Game.selected_event = str(_events[_ev_index]["id"])
+	Game.selected_event = id
 	Nav.go("res://scenes/event.tscn")
 
 

@@ -25,16 +25,16 @@ func build() -> void:
 
 	var banner_box := Control.new()
 	banner_box.custom_minimum_size = Vector2(0, 190)
-	banner_box.clip_contents = true
 	var banner := TextureRect.new()
 	banner.texture = UI.tex(str(ch.get("banner", "")))
 	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UI.round_image(banner, 20.0)
 	banner_box.add_child(banner)
 	var edge := Panel.new()
-	edge.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.6), 12, 2, 0.2))
+	edge.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.6), 20, 2, 0.2))
 	edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_box.add_child(edge)
