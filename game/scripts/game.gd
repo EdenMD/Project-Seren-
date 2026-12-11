@@ -2,23 +2,31 @@ extends Node
 ## Autoload "Game": settings, saved progress, currencies.
 
 const CH = preload("res://scripts/chapters_data.gd")
-const VERSION := "0.0.18"
+const VERSION := "0.0.19"
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.cfg"
 
 var settings: Dictionary = {
 	"music": 0.7, "sfx": 0.9, "voice": 1.0, "look": 1.0,
 	"subtitles": true, "quality": 1, "language": "en",
+	"invert_y": false, "vibration": true, "fps_counter": true, "fps_cap": 60,
 }
 var credits := 250
 var shards := 10
 var completed: Dictionary = {}          # event id -> true
 var selected_chapter := "ch1"
+var selected_event := ""
+var event_best: Dictionary = {}         # event id -> best score on this device
 
 
 func _ready() -> void:
 	load_settings()
 	load_game()
+	apply_settings()
+
+
+func apply_settings() -> void:
+	Engine.max_fps = int(settings.get("fps_cap", 60))
 
 
 # ---- progress ------------------------------------------------------------
@@ -50,7 +58,7 @@ func reset_progress() -> void:
 
 # ---- saving --------------------------------------------------------------
 func save_game() -> void:
-	var data := {"completed": completed.keys(), "credits": credits, "shards": shards, "chapter": selected_chapter}
+	var data := {"completed": completed.keys(), "credits": credits, "shards": shards, "chapter": selected_chapter, "event_best": event_best}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(data))
@@ -75,6 +83,8 @@ func load_game() -> void:
 	credits = int(d.get("credits", credits))
 	shards = int(d.get("shards", shards))
 	selected_chapter = str(d.get("chapter", selected_chapter))
+	var eb: Variant = d.get("event_best", {})
+	event_best = eb if typeof(eb) == TYPE_DICTIONARY else {}
 
 
 func save_settings() -> void:
@@ -95,4 +105,5 @@ func load_settings() -> void:
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
 	save_settings()
+	apply_settings()
 	print("SEREN: setting %s %s" % [key, str(value)])

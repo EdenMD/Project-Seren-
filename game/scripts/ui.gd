@@ -191,8 +191,9 @@ static func button(text: String, kind: String = "secondary", font_size: int = 28
 		b.add_theme_color_override("font_hover_color", Color.WHITE)
 		b.add_theme_color_override("font_pressed_color", dark if (kind == "seg" and bright_primary) else Color.WHITE)
 		b.add_theme_color_override("font_hover_pressed_color", dark if (kind == "seg" and bright_primary) else Color.WHITE)
-		b.add_theme_constant_override("outline_size", 5)
-		b.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 0.95))
+		if kind != "seg":
+			b.add_theme_constant_override("outline_size", 5)
+			b.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 0.95))
 	b.add_theme_color_override("font_disabled_color", Color(0.5, 0.56, 0.62))
 	b.add_theme_stylebox_override("normal", _button_style(kind, "normal"))
 	b.add_theme_stylebox_override("hover", _button_style(kind, "hover"))
@@ -280,6 +281,7 @@ static func chip(icon: String, amount: int) -> PanelContainer:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(l)
 	p.add_child(h)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return p
 
 
@@ -337,7 +339,10 @@ static func safe_margins(vp: Viewport) -> Vector4i:
 
 # ------------------------------------------------------------- test hooks
 static func target(c: Control, tname: String) -> void:
-	_report_target(c, tname)
+	if c.is_inside_tree():
+		_report_target(c, tname)
+	else:
+		c.tree_entered.connect(_report_target.bind(c, tname), CONNECT_ONE_SHOT)
 
 
 static func _report_target(c: Control, tname: String) -> void:
@@ -395,6 +400,7 @@ static func toast(parent: Node, text: String, icon: String = "icon_saved") -> vo
 
 static func confirm(parent: Node, title: String, text: String, yes_text: String, on_yes: Callable, danger: bool = false) -> void:
 	var layer := CanvasLayer.new()
+	layer.name = "ConfirmLayer"
 	layer.layer = 95
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	parent.add_child(layer)

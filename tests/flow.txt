@@ -45,18 +45,55 @@ key back
 wait_log SEREN: screen menu 30
 wait 2
 
+section Live event
+tap_ui event_card
+wait_log SEREN: screen event 30
+wait 3
+expect_log SEREN: leaderboard rows
+shot event
+tap_ui btn_event_play
+wait_log SEREN: toast 15
+shot event_toast
+key back
+wait_log SEREN: screen menu 30
+wait 2
+
 section Settings
 tap_ui btn_settings
 wait_log SEREN: screen settings 30
 wait 3
-shot settings
+shot settings_audio
+tap_ui tab_controls
+wait_log SEREN: settings page controls 15
+wait 1.5
+tap_ui toggle_invert
+wait_log SEREN: setting invert_y 15
+shot settings_controls
+tap_ui tab_graphics
+wait_log SEREN: settings page graphics 15
+wait 1.5
 tap_ui quality_0
 wait_log SEREN: setting quality 0 15
-tap_ui toggle_subtitles
-wait_log SEREN: setting subtitles 15
-shot settings_changed
+tap_ui toggle_fps
+wait_log SEREN: setting fps_counter 15
+shot settings_graphics
 tap_ui quality_1
 wait_log SEREN: setting quality 1 15
+tap_ui toggle_fps
+wait_log SEREN: setting fps_counter 15
+tap_ui tab_controls
+wait_log SEREN: settings page controls 15
+wait 1.5
+tap_ui toggle_invert
+wait_log SEREN: setting invert_y 15
+tap_ui tab_data
+wait_log SEREN: settings page data 15
+wait 1.5
+shot settings_data
+tap_ui tab_about
+wait_log SEREN: settings page about 15
+wait 1.5
+shot settings_about
 key back
 wait_log SEREN: screen menu 30
 wait 2

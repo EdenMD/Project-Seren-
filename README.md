@@ -17,3 +17,7 @@ splash -> menu -> chapters -> briefing -> loading -> gameplay (main.tscn); store
 Autoloads: `Game` (settings, saves, progress), `Nav` (scene changes, back button), `Audio` (sfx).
 Story data lives in `scripts/chapters_data.gd`. UI is built in code and uses art from `game/art/`
 (a missing image falls back to a code-drawn placeholder).
+
+## Online content
+Events and downloadable chapters come from one `content.json` - see `docs/CONTENT_HOSTING.md`.
+Autoload `Content` (scripts/content.gd) handles the manifest, images, chapter downloads and leaderboards.

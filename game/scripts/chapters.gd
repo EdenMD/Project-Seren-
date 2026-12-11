@@ -7,8 +7,13 @@ func _init() -> void:
 	bg_dim = 0.45
 
 
+var _dl_buttons := {}
+
+
 func build() -> void:
 	make_top_bar("CHAPTERS")
+	Content.download_progress.connect(_on_dl_progress)
+	Content.download_finished.connect(_on_dl_finished)
 	var vp := get_viewport_rect().size
 	var card_h := minf(vp.y * 0.64, 500.0)
 	var card_w := card_h * 0.8
@@ -38,7 +43,9 @@ func build() -> void:
 
 
 func _make_card(ch: Dictionary, w: float, h: float) -> Control:
-	var locked: bool = ch["locked"]
+	var cid := str(ch["id"])
+	var status := Content.chapter_status(cid) if bool(ch["locked"]) else "ready"
+	var locked: bool = (status != "ready")
 	var holder := Control.new()
 	holder.custom_minimum_size = Vector2(w, h)
 
@@ -98,7 +105,12 @@ func _make_card(ch: Dictionary, w: float, h: float) -> Control:
 	var title := UI.label(str(ch["title"]), 36, UI.TEXT, true)
 	info.add_child(title)
 	if locked:
-		info.add_child(UI.label("COMING SOON", 22, UI.DIM, false))
+		var note := "COMING SOON"
+		if status == "download":
+			note = "%d MB download" % int(Content.chapter_entry(cid).get("size_mb", 0))
+		elif status == "downloading":
+			note = "Downloading..."
+		info.add_child(UI.label(note, 22, UI.DIM, false))
 	else:
 		var pct := int(round(Game.chapter_progress(str(ch["id"])) * 100.0))
 		info.add_child(UI.label("%d%% complete" % pct, 22, UI.CYAN, false))
@@ -127,6 +139,21 @@ func _make_card(ch: Dictionary, w: float, h: float) -> Control:
 		lk.offset_bottom = 70
 		holder.add_child(lk)
 
+	if status == "download" or status == "downloading":
+		var dl := UI.button("DOWNLOAD" if status == "download" else "...", "primary", 24, 56)
+		dl.anchor_left = 0.5
+		dl.anchor_right = 0.5
+		dl.anchor_top = 0.5
+		dl.anchor_bottom = 0.5
+		dl.offset_left = -110
+		dl.offset_right = 110
+		dl.offset_top = -28
+		dl.offset_bottom = 28
+		dl.pressed.connect(_start_download.bind(cid, dl))
+		holder.add_child(dl)
+		_dl_buttons[cid] = dl
+		UI.target(dl, "btn_download_%s" % cid)
+
 	var hit := Button.new()
 	hit.flat = true
 	hit.focus_mode = Control.FOCUS_NONE
@@ -141,8 +168,30 @@ func _make_card(ch: Dictionary, w: float, h: float) -> Control:
 	return holder
 
 
+func _start_download(cid: String, btn: Button) -> void:
+	btn.text = "0%"
+	Content.download_chapter(cid)
+
+
+func _on_dl_progress(cid: String, f: float) -> void:
+	if _dl_buttons.has(cid) and is_instance_valid(_dl_buttons[cid]):
+		_dl_buttons[cid].text = "%d%%" % int(f * 100.0)
+
+
+func _on_dl_finished(cid: String, ok: bool) -> void:
+	if ok:
+		UI.toast(self, "Chapter downloaded", "icon_saved")
+		get_tree().create_timer(1.2).timeout.connect(func(): get_tree().reload_current_scene())
+	else:
+		UI.toast(self, "Download failed - check your connection", "icon_warning")
+
+
 func _open(ch: Dictionary) -> void:
-	if ch["locked"]:
+	var st := Content.chapter_status(str(ch["id"])) if bool(ch["locked"]) else "ready"
+	if st != "ready":
+		if st == "download" or st == "downloading":
+			return
+	if st != "ready":
 		Audio.play("ui_error")
 		UI.toast(self, "Classified - coming in a future update", "icon_lock")
 		return

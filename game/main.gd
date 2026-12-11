@@ -414,6 +414,7 @@ func _build_ui() -> void:
 	layer.add_child(obj_label)
 
 	fps_label = UI.label("", 20, Color(1, 1, 0.5), true)
+	fps_label.visible = bool(Game.settings.get("fps_counter", true))
 	fps_label.position = Vector2(28, 58)
 	fps_label.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
 	fps_label.add_theme_constant_override("outline_size", 6)
@@ -573,7 +574,8 @@ func _apply_look(d: Vector2) -> void:
 		print("SEREN: looked")
 	_yaw_acc += absf(d.x) * _look_sens
 	player.rotate_y(deg_to_rad(-d.x * _look_sens))
-	_pitch = clampf(_pitch - d.y * _look_sens, -80.0, 80.0)
+	var dy := d.y * (-1.0 if bool(Game.settings.get("invert_y", false)) else 1.0)
+	_pitch = clampf(_pitch - dy * _look_sens, -80.0, 80.0)
 	head.rotation_degrees.x = _pitch
 
 
@@ -583,6 +585,8 @@ func _fire() -> void:
 	_fire_cd = 0.18
 	_did_fire = true
 	Audio.play("shoot", -4.0)
+	if bool(Game.settings.get("vibration", true)):
+		Input.vibrate_handheld(25)
 	if not _logged_fire:
 		_logged_fire = true
 		print("SEREN: fired")
