@@ -15,6 +15,7 @@ Game="*res://scripts/game.gd"
 Audio="*res://scripts/audio.gd"
 Nav="*res://scripts/nav.gd"
 Content="*res://scripts/content.gd"
+Orchestrator="*res://scripts/orchestrator.gd"
 
 [display]
 

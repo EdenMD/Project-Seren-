@@ -1,0 +1,103 @@
+extends RefCounted
+## Story scenes (tap-through stills with dialogue). Text comes from the chapter script.
+## beat = {still, who, emo, text, fx}.   still = file name in art/still/ (without .webp);
+##   who  = "" (narration) | elias | seren | administrator | eidolon | system ...
+##   fx   = "" | "shake" | "flash" | "black"
+## A beat without "still" keeps the previous picture.  Missing pictures show a labelled placeholder.
+
+const STORIES := {
+	"prologue_a": [
+		{"still": "still_prologue_01", "who": "", "text": "2189. Humanity has entered an extraordinary age."},
+		{"who": "elias", "emo": "neutral", "text": "Seren! We're going to be late."},
+		{"who": "seren", "emo": "neutral", "text": "You said that twenty minutes ago!"},
+		{"who": "elias", "emo": "neutral", "text": "And yet somehow we're still here."},
+		{"who": "seren", "emo": "neutral", "text": "You spend your entire life building machines, but you can't build a clock?"},
+		{"who": "elias", "emo": "neutral", "text": "I built a clock. You ignored it."},
+		{"still": "still_prologue_02", "who": "", "text": "Her mother passed away when she was young. Her father is the closest person she has in the world."},
+		{"still": "still_prologue_03", "who": "", "text": "Cities stretch thousands of metres into the sky. Machines carry millions between them. Most diseases can be cured."},
+		{"still": "still_prologue_04", "who": "seren", "emo": "neutral", "text": "Dad, what exactly are you building these days?"},
+		{"who": "elias", "emo": "neutral", "text": "Something that might change medicine forever."},
+		{"who": "seren", "emo": "neutral", "text": "Another one of your secret projects?"},
+		{"who": "elias", "emo": "neutral", "text": "Something like that."},
+		{"who": "seren", "emo": "neutral", "text": "You know, one day I'll figure out what you're hiding."},
+		{"who": "elias", "emo": "neutral", "text": "I hope you do."},
+	],
+	"prologue_b": [
+		{"still": "still_prologue_05", "who": "", "text": "Several blocks away, the sky splits open.", "fx": "flash"},
+		{"who": "system", "text": "Security alert. Multiple coordinated attacks detected. All civilians are advised to seek immediate shelter.", "fx": "shake"},
+		{"still": "still_prologue_06", "who": "", "text": "The transport stops dead. A second explosion hits the road ahead.", "fx": "shake"},
+		{"still": "still_prologue_07", "who": "", "text": "They run. The ground collapses, and Seren is thrown across the road.", "fx": "shake"},
+		{"who": "elias", "emo": "worried", "text": "SEREN!"},
+		{"still": "still_prologue_08", "who": "seren", "emo": "scared", "text": "Dad..."},
+		{"who": "elias", "emo": "worried", "text": "Stay with me. Please, stay with me."},
+		{"who": "seren", "emo": "scared", "text": "I'm scared."},
+		{"who": "elias", "emo": "worried", "text": "I know. I'm here."},
+		{"who": "", "text": "The screen fades to black. A hospital monitor beeps... then silence.", "fx": "black"},
+	],
+	"l01": [
+		{"still": "still_l01_01", "who": "", "text": "Seren survives the attack. But her injuries are catastrophic."},
+		{"who": "", "text": "Her brain is still alive. Her body cannot be repaired. The doctors say there is almost no chance of recovery."},
+		{"who": "", "text": "Elias refuses to accept it."},
+		{"still": "still_l01_02", "who": "", "text": "Weeks become months. Months become years."},
+		{"still": "still_l01_03", "who": "administrator", "text": "Doctor Venn, you need to understand that there are limits to what we can do."},
+		{"who": "elias", "emo": "determined", "text": "Then we'll find a way beyond those limits."},
+		{"who": "administrator", "text": "You're asking us to preserve a brain that may never regain consciousness."},
+		{"who": "elias", "emo": "determined", "text": "I'm asking you to give my daughter a chance."},
+		{"still": "still_l01_04", "who": "", "text": "The world gradually forgets the attack. Elias cannot forget the promise he made."},
+		{"still": "still_l01_05", "who": "", "text": "In the evenings he studies his first experimental neural research notes."},
+		{"still": "still_l01_06", "who": "elias", "emo": "determined", "text": "I promised I'd bring you home. I'm not breaking that promise."},
+	],
+	"l02": [
+		{"still": "still_l02_01", "who": "", "text": "Three years have passed. Elias has built a private research facility, and a small team who believe his work could revolutionise medicine."},
+		{"who": "", "text": "His goal is simple: preserve Seren's biological brain, and build a synthetic body able to support it. The project is named GENESIS."},
+		{"still": "still_l02_02", "who": "", "text": "But a human brain cannot simply be plugged into a machine. It needs a network that turns electrical impulses into movement, sensation and perception."},
+		{"still": "still_l02_03", "who": "", "text": "Elias develops a new neural interface. It is revolutionary. It has never been tested successfully."},
+		{"who": "technician", "text": "Doctor, we've tested the interface on every available simulation."},
+		{"who": "elias", "emo": "neutral", "text": "And?"},
+		{"who": "technician", "text": "The connection works. But we've never tested it with a living human brain."},
+		{"who": "elias", "emo": "determined", "text": "Then we'll make sure everything is ready before we do."},
+		{"still": "still_l02_04", "who": "system", "text": "MILITARY TECHNOLOGY DIVISION - PROJECT GENESIS FUNDING REVIEW.", "fx": "flash"},
+		{"who": "", "text": "Someone has discovered his research."},
+	],
+	"l03": [
+		{"still": "still_l03_01", "who": "", "text": "Five years have passed since the accident. Elias has finally completed the synthetic body."},
+		{"still": "still_l03_02", "who": "", "text": "From a distance it looks human. Up close, it is entirely mechanical: artificial muscle fibres, a reinforced skeleton, a synthetic circulation and advanced sensors."},
+		{"still": "still_l03_03", "who": "technician", "text": "The body is ready, Doctor."},
+		{"who": "elias", "emo": "neutral", "text": "And the neural interface?"},
+		{"who": "technician", "text": "Stable. But there are still risks."},
+		{"who": "elias", "emo": "worried", "text": "There have always been risks."},
+		{"who": "technician", "text": "If this fails..."},
+		{"who": "elias", "emo": "determined", "text": "It won't."},
+		{"still": "still_l03_04", "who": "", "text": "Elias approaches the completed body. For a moment, he simply stands there. He touches its hand."},
+		{"who": "elias", "emo": "smile", "text": "We're almost home, sweetheart."},
+		{"still": "still_l03_05", "who": "", "text": "Seren's biological brain is prepared for the transfer."},
+	],
+	"l04": [
+		{"still": "still_l04_01", "who": "", "text": "Eight years after the accident, everything is ready. The procedure begins."},
+		{"who": "technician", "text": "Neural connection established."},
+		{"who": "elias", "emo": "determined", "text": "Continue."},
+		{"who": "technician", "text": "Sensory network active."},
+		{"who": "elias", "emo": "determined", "text": "Continue."},
+		{"who": "technician", "text": "Motor functions responding."},
+		{"who": "", "text": "A heartbeat appears on the monitor. Then another signal."},
+		{"who": "technician", "text": "Doctor... she's responding."},
+		{"still": "still_l04_02", "who": "seren", "emo": "scared", "text": "Where... am I?"},
+		{"who": "elias", "emo": "worried", "text": "Seren?"},
+		{"who": "seren", "emo": "neutral", "text": "Dad?"},
+		{"who": "elias", "emo": "smile", "text": "You're home, sweetheart."},
+		{"still": "still_l04_03", "who": "", "text": "She looks at her hands. Her fingers are metallic."},
+		{"who": "seren", "emo": "scared", "text": "Dad... what happened to me?"},
+		{"who": "elias", "emo": "worried", "text": "I couldn't save your old body."},
+		{"who": "seren", "emo": "scared", "text": "You changed me?"},
+		{"who": "elias", "emo": "determined", "text": "I saved you."},
+		{"who": "seren", "emo": "scared", "text": "I don't understand."},
+		{"who": "elias", "emo": "worried", "text": "I know. And I'm going to explain everything."},
+		{"still": "still_l04_04", "who": "", "text": "During calibration, Seren accidentally crushes a reinforced testing machine. Her body is far stronger than anyone expected.", "fx": "shake"},
+		{"who": "elias", "emo": "worried", "text": "Seren... I think we need to run some more tests."},
+		{"who": "seren", "emo": "scared", "text": "Dad, I just want to go home."},
+	],
+}
+
+
+static func get_story(key: String) -> Array:
+	return STORIES.get(key, [])

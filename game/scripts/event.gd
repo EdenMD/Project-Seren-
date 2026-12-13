@@ -92,7 +92,7 @@ func build() -> void:
 func _set_image(img: TextureRect, src: String) -> void:
 	var t: Texture2D = await Content.load_image(src)
 	if is_instance_valid(img) and t != null:
-		img.texture = t
+		UI.crisp(img, t)
 
 
 func _fill_board(ev: Dictionary, list: VBoxContainer) -> void:

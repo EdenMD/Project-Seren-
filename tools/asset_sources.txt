@@ -1,9 +1,23 @@
 # Asset packs the workflow downloads at build time (all CC0 / free commercial use).
-# format:   name | type | url
+# format:   name | type | url [| max=N]
 #   type "zip"  = direct link to a .zip (GitHub: .../archive/HEAD.zip works)
 #   type "page" = a web page; every .zip link on it is downloaded (OpenGameArt pages)
-# Add or remove lines freely. Lines starting with # are ignored.
+#   max=N       = how many models of the pack to include in the game (default 10)
 # Tip: on a phone, long-press a download button -> "copy link address", paste it here.
+# The build log prints PACKS_REPORT: what each pack contained and which models were kept.
 
-kaykit_adventurers | zip  | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/archive/HEAD.zip
-scifi_essentials   | page | https://opengameart.org/content/sci-fi-essentials-kit
+# --- characters / props already in use
+kaykit_adventurers   | zip  | https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/archive/HEAD.zip
+scifi_essentials     | page | https://opengameart.org/content/sci-fi-essentials-kit
+
+# --- the city (Kenney, CC0)
+kenney_city_roads    | page | https://opengameart.org/content/city-kit-roads | max=45
+kenney_city_commercial | page | https://opengameart.org/content/city-kit-commercial | max=45
+kenney_city_suburban | page | https://opengameart.org/content/city-kit-suburban | max=30
+
+# --- lab / base / corridors (Quaternius, CC0)
+quaternius_scifi_megakit | page | https://opengameart.org/content/modular-sci-fi-megakit | max=60
+
+# --- interiors (Kenney, CC0) - page names guessed from the site listing; a miss is harmless
+kenney_space_station | page | https://opengameart.org/content/space-station-kit | max=40
+kenney_furniture     | page | https://opengameart.org/content/furniture-kit | max=30

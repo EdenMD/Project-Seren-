@@ -50,7 +50,7 @@ func _make_card(ch: Dictionary, w: float, h: float) -> Control:
 	holder.custom_minimum_size = Vector2(w, h)
 
 	var art := TextureRect.new()
-	art.texture = UI.tex(ch["card"])
+	UI.crisp(art, UI.tex(ch["card"]))
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -141,6 +141,8 @@ func _make_card(ch: Dictionary, w: float, h: float) -> Control:
 
 	if status == "download" or status == "downloading":
 		var dl := UI.button("DOWNLOAD" if status == "download" else "...", "primary", 24, 56)
+		dl.icon = UI.tex("icon/icon_download.webp")
+		dl.add_theme_constant_override("icon_max_width", 34)
 		dl.anchor_left = 0.5
 		dl.anchor_right = 0.5
 		dl.anchor_top = 0.5

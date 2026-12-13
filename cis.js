@@ -32,13 +32,15 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const os = require("os");
 
 // ----------------------------------------------------------------------------
 // Config
 // ----------------------------------------------------------------------------
 
 const ROOT = process.env.CIS_ROOT ? path.resolve(process.env.CIS_ROOT) : __dirname;
-const CONCURRENCY = Number(process.env.CIS_CONCURRENCY || 6);
+const CONCURRENCY = Number(process.env.CIS_CONCURRENCY || 3);
+const CACHE_FILE = path.join(os.homedir(), ".cis-uploaded.json");   // remembers blobs already on GitHub
 const MAX_FILE_BYTES = 90 * 1024 * 1024; // GitHub blob API limit is 100 MB
 const DEFAULT_REPO = "Project-seren-";
 
@@ -134,19 +136,47 @@ function scanLocal(isIgnored) {
 // Helpers
 // ----------------------------------------------------------------------------
 
-async function withRetry(fn, label, tries = 4) {
+// GitHub sometimes answers a damaged upload (flaky connection) with an HTML "Bad request" page.
+function looksLikeHtml(e) {
+  return /<html/i.test(String(e && e.message)) || (typeof (e && e.response && e.response.data) === "string" && /<html/i.test(e.response.data));
+}
+
+function loadCache(key) {
+  try { return new Set(JSON.parse(fs.readFileSync(CACHE_FILE, "utf8"))[key] || []); } catch (e) { return new Set(); }
+}
+function saveCache(key, set) {
+  let all = {};
+  try { all = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")); } catch (e) { /* new file */ }
+  all[key] = [...set].slice(-6000);
+  try { fs.writeFileSync(CACHE_FILE, JSON.stringify(all)); } catch (e) { /* not fatal */ }
+}
+function clearCache(key) {
+  let all = {};
+  try { all = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")); } catch (e) { return; }
+  delete all[key];
+  try { fs.writeFileSync(CACHE_FILE, JSON.stringify(all)); } catch (e) { /* ignore */ }
+}
+
+// every request gets a time limit so a stalled connection fails (and retries) instead of hanging
+const timeoutFetch = (url, opts = {}) => {
+  const signal = (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(180000) : undefined;
+  return fetch(url, { ...opts, signal: opts.signal || signal });
+};
+
+async function withRetry(fn, label, tries = 7) {
   let delay = 1500;
   for (let i = 1; ; i++) {
     try {
       return await fn();
     } catch (e) {
       const status = e.status || 0;
-      const retriable = status >= 500 || status === 403 || status === 429 || !status;
+      const retriable = status >= 500 || status === 403 || status === 429 || status === 408 || !status ||
+        (status === 400 && looksLikeHtml(e));
       if (!retriable || i >= tries) throw e;
       const wait = Number(e.response?.headers?.["retry-after"]) * 1000 || delay;
       console.warn(`  ! ${label} failed (${status || e.code || e.message}), retry ${i}/${tries - 1} in ${Math.round(wait / 1000)}s`);
       await new Promise((r) => setTimeout(r, wait));
-      delay *= 2;
+      delay = Math.min(delay * 2, 20000);
     }
   }
 }
@@ -184,7 +214,7 @@ async function main() {
     console.error("Octokit not installed. Run:  npm install");
     process.exit(1);
   }
-  const octokit = new Octokit({ auth: token, userAgent: "edentech-cis/1.0" });
+  const octokit = new Octokit({ auth: token, userAgent: "edentech-cis/1.0", request: { fetch: timeoutFetch } });
 
   const owner = process.env.GITHUB_OWNER || (await octokit.rest.users.getAuthenticated()).data.login;
 
@@ -273,24 +303,51 @@ async function main() {
   // --- upload blobs (parallel, only what changed) ---------------------------
   const entries = [];
   let done = 0;
+  let reused = 0;
+  const cacheKey = `${owner}/${repo}`;
+  const known = loadCache(cacheKey);
   await pool(toUpload, CONCURRENCY, async (f) => {
+    if (known.has(f.sha)) {
+      entries.push({ path: f.rel, mode: f.mode, type: "blob", sha: f.sha });
+      reused++;
+      process.stdout.write(`\r  uploaded ${++done}/${toUpload.length}`);
+      return;
+    }
     const content = fs.readFileSync(f.abs).toString("base64");
-    const { data } = await withRetry(
-      () => octokit.rest.git.createBlob({ owner, repo, content, encoding: "base64" }),
-      `upload ${f.rel}`
-    );
+    let data;
+    try {
+      ({ data } = await withRetry(
+        () => octokit.rest.git.createBlob({ owner, repo, content, encoding: "base64" }),
+        `upload ${f.rel}`
+      ));
+    } catch (e) {
+      e.message = `${f.rel} (${Math.round(f.size / 1024)} KB): ` + (looksLikeHtml(e) ? "GitHub rejected the upload (flaky connection). Run the same command again - files already uploaded are remembered" : String(e.message).slice(0, 200));
+      throw e;
+    }
     entries.push({ path: f.rel, mode: f.mode, type: "blob", sha: data.sha });
+    known.add(data.sha);
+    saveCache(cacheKey, known);
     process.stdout.write(`\r  uploaded ${++done}/${toUpload.length}`);
   });
-  if (toUpload.length) process.stdout.write("\n");
+  if (toUpload.length) process.stdout.write(reused ? `  (${reused} reused from an earlier run)\n` : "\n");
   for (const f of modeOnly) entries.push({ path: f.rel, mode: f.mode, type: "blob", sha: f.sha });
   for (const d of toDelete) entries.push({ path: d, mode: "100644", type: "blob", sha: null });
 
   // --- tree + commit + move branch -----------------------------------------
-  const { data: newTree } = await withRetry(
-    () => octokit.rest.git.createTree({ owner, repo, base_tree: headCommit.tree.sha, tree: entries }),
-    "create tree"
-  );
+  let newTree;
+  try {
+    ({ data: newTree } = await withRetry(
+      () => octokit.rest.git.createTree({ owner, repo, base_tree: headCommit.tree.sha, tree: entries }),
+      "create tree"
+    ));
+  } catch (e) {
+    if (e.status === 422 && reused > 0) {
+      clearCache(cacheKey);
+      console.error("\nSome files uploaded earlier are no longer on GitHub. Cache cleared - just run cis again.");
+      process.exit(1);
+    }
+    throw e;
+  }
   const message = args.message || `cis: sync ${changes.length} changed file(s) from Termux`;
   const { data: commit } = await withRetry(
     () => octokit.rest.git.createCommit({ owner, repo, message, tree: newTree.sha, parents: [headSha] }),
@@ -303,7 +360,8 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error("\ncis failed:", e.status ? `HTTP ${e.status} - ${e.message}` : e.message);
+  const html = /<html/i.test(String(e.message));
+  console.error("\ncis failed:", html ? `HTTP ${e.status} - GitHub returned an error page. Usually a flaky connection: just run the same command again (finished uploads are remembered).` : (e.status ? `HTTP ${e.status} - ${e.message}` : e.message));
   if (e.status === 401) console.error("Token rejected - check GITHUB_TOKEN.");
   if (e.status === 404) console.error("Not found - check GITHUB_OWNER / GITHUB_REPO and that the token can access the repo.");
   if (e.status === 422 && /fast forward/i.test(e.message)) console.error("Remote branch moved (e.g. CI pushed a commit). Just run cis again.");

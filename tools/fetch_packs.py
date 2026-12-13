@@ -172,10 +172,13 @@ for raw in open(sources_file, encoding="utf-8"):
     if not line or line.startswith("#"):
         continue
     parts = [p.strip() for p in line.split("|")]
-    if len(parts) != 3:
+    if len(parts) not in (3, 4):
         log("skip bad line: " + line)
         continue
-    pack, kind, url = parts
+    pack, kind, url = parts[0], parts[1], parts[2]
+    limit = MAX_MODELS_PER_PACK
+    if len(parts) == 4 and parts[3].startswith("max="):
+        limit = int(parts[3][4:])
     log("\n=== pack: %s (%s) ===" % (pack, kind))
     tmp = tempfile.mkdtemp(prefix="pack_")
     try:
@@ -200,8 +203,8 @@ for raw in open(sources_file, encoding="utf-8"):
         tops = sorted(os.listdir(root))[:15]
         log("top-level: " + ", ".join(tops))
         chosen = []
-        for src in spread(cands, MAX_MODELS_PER_PACK * 3):      # try more than we need, some are too big
-            if len(chosen) >= MAX_MODELS_PER_PACK:
+        for src in spread(cands, limit * 3):      # try more than we need, some are too big
+            if len(chosen) >= limit:
                 break
             stem = re.sub(r"[^A-Za-z0-9_-]", "_", os.path.splitext(os.path.basename(src))[0])
             dest = os.path.join(out, "packs", pack, stem)

@@ -18,7 +18,7 @@ API = os.environ.get("POLYHAVEN_API", "https://api.polyhaven.com").rstrip("/")
 HEADERS = {"User-Agent": "seren-ci/1.0 (github actions; contact: edentech)"}
 
 PREF_HDRI = "kloofendal_48d_partly_cloudy_puresky"
-PREF_GROUND = "forrest_ground_01"
+PREF_GROUND = ["asphalt_02", "asphalt_01", "concrete_pavement", "concrete_floor_02", "concrete_floor_01", "forrest_ground_01"]
 MODEL_COUNT = 8
 MODEL_MAX_BYTES = 12 * 1024 * 1024
 RES = "1k"
@@ -89,8 +89,11 @@ except Exception as e:
 
 # ---- ground texture --------------------------------------------------------
 try:
-    ids = [k for k, _ in listing("textures", "terrain")]
-    tid = PREF_GROUND if PREF_GROUND in ids else (ids[0] if ids else None)
+    ids = [k for k, _ in listing("textures")]
+    tid = next((g for g in PREF_GROUND if g in ids), None)
+    if tid is None:
+        ids = [k for k, _ in listing("textures", "terrain")]
+        tid = ids[0] if ids else None
     if tid:
         files = get_json("%s/files/%s" % (API, tid))
         for key, name in (("Diffuse", "diffuse"), ("nor_gl", "normal"), ("Rough", "rough")):

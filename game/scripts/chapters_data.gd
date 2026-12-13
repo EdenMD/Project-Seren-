@@ -9,11 +9,12 @@ const CHAPTERS := [
 		"synopsis": "2189. A normal day ends in fire. Eight years later, Seren wakes in a body that is not hers, and a war she does not understand is already at the door.",
 		"card": "chapter/chapter_01_card.webp", "banner": "chapter/chapter_01_banner.webp",
 		"events": [
-			{"id": "prologue", "name": "A Normal Day", "type": "explore", "weight": 9},
-			{"id": "l01", "name": "The Impossible Promise", "type": "still", "weight": 7},
-			{"id": "l02", "name": "Project Genesis", "type": "explore", "weight": 8},
-			{"id": "l03", "name": "The Second Body", "type": "explore", "weight": 8},
-			{"id": "l04", "name": "The Awakening", "type": "explore", "weight": 10},
+			{"id": "prologue", "name": "A Normal Day", "type": "explore", "weight": 9, "segments": [
+				{"kind": "still", "story": "prologue_a"}, {"kind": "play", "level": "street_walk"}, {"kind": "still", "story": "prologue_b"}]},
+			{"id": "l01", "name": "The Impossible Promise", "type": "still", "weight": 7, "segments": [{"kind": "still", "story": "l01"}]},
+			{"id": "l02", "name": "Project Genesis", "type": "explore", "weight": 8, "segments": [{"kind": "still", "story": "l02"}]},
+			{"id": "l03", "name": "The Second Body", "type": "explore", "weight": 8, "segments": [{"kind": "still", "story": "l03"}]},
+			{"id": "l04", "name": "The Awakening", "type": "explore", "weight": 10, "segments": [{"kind": "still", "story": "l04"}]},
 			{"id": "l05", "name": "A Different Life", "type": "explore", "weight": 8},
 			{"id": "l06", "name": "The Military Interest", "type": "battle", "weight": 9},
 			{"id": "l07", "name": "The First Contact", "type": "battle", "weight": 10},

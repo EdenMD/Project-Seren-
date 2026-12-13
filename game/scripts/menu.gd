@@ -11,7 +11,7 @@ var _timer: Timer
 
 func _init() -> void:
 	screen_name = "menu"
-	bg_path = "bg/bg_menu.webp"
+	bg_path = "menu/bg_menu_v2.webp"
 	bg_dim = 0.06
 
 
@@ -274,7 +274,7 @@ func _tile_up(tile: Control) -> void:
 func _set_image(img: TextureRect, src: String) -> void:
 	var t: Texture2D = await Content.load_image(src)
 	if is_instance_valid(img) and t != null:
-		img.texture = t
+		UI.crisp(img, t)
 
 
 func _tick() -> void:
@@ -299,7 +299,10 @@ func _on_content_changed() -> void:
 # ----------------------------------------------------------------- buttons
 func _on_primary() -> void:
 	if Game.has_progress():
-		Nav.go("res://scenes/loading.tscn")
+		if Orchestrator.begin(Game.selected_chapter):
+			Nav.go("res://scenes/loading.tscn")
+		else:
+			UI.toast(self, "The next event is still being built", "icon_info")
 	else:
 		Game.selected_chapter = "ch1"
 		Nav.go("res://scenes/briefing.tscn")

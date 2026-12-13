@@ -26,7 +26,7 @@ func build() -> void:
 	var banner_box := Control.new()
 	banner_box.custom_minimum_size = Vector2(0, 190)
 	var banner := TextureRect.new()
-	banner.texture = UI.tex(str(ch.get("banner", "")))
+	UI.crisp(banner, UI.tex(str(ch.get("banner", ""))))
 	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	banner.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	banner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -105,9 +105,17 @@ func build() -> void:
 	elif Game.has_progress():
 		label = "CONTINUE"
 	var play := UI.button(label, "primary", 34, 78)
-	play.pressed.connect(func(): Nav.go("res://scenes/loading.tscn"))
+	play.pressed.connect(_on_play)
 	rv.add_child(play)
 	UI.target(play, "btn_play")
+
+
+func _on_play() -> void:
+	if Orchestrator.begin(Game.selected_chapter):
+		Nav.go("res://scenes/loading.tscn")
+	else:
+		Audio.play("ui_error")
+		UI.toast(self, "The next event is still being built", "icon_info")
 
 
 func _event_row(e: Dictionary, current: Dictionary) -> Control:

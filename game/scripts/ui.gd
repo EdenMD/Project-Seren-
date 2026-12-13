@@ -337,6 +337,24 @@ static func slider(min_v: float, max_v: float, value: float, step: float = 0.01)
 	return s
 
 
+## Returns a copy of the texture with mipmaps, so big pictures shrunk onto small tiles stay sharp.
+static func mip(t: Texture2D) -> Texture2D:
+	if t == null:
+		return null
+	var img := t.get_image()
+	if img == null:
+		return t
+	if img.is_compressed():
+		img.decompress()
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+static func crisp(r: TextureRect, t: Texture2D) -> void:
+	r.texture = mip(t)
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 static func round_image(r: TextureRect, radius: float = 22.0) -> void:
 	var sh := Shader.new()
 	sh.code = ROUND_SHADER

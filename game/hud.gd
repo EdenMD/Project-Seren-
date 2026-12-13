@@ -8,6 +8,9 @@ const FIRE_RADIUS := 80.0
 const ART := "res://art/hud/"
 
 var _tex := {}
+var _hit_a := 0.0
+var _hit_tex: Texture2D = null
+var _dmg_a := 0.0
 
 var move := Vector2.ZERO
 var look_delta := Vector2.ZERO
@@ -54,6 +57,28 @@ func _t(n: String) -> Texture2D:
 		var p := ART + n + ".webp"
 		_tex[n] = load(p) if ResourceLoader.exists(p) else null
 	return _tex[n]
+
+
+func show_hitmarker() -> void:
+	var n := randi() % 4
+	_hit_tex = _t("hud_hitmarker" if n == 0 else "hud_hitmarker_%02d" % (n + 1))
+	_hit_a = 1.0
+	create_tween().tween_method(_set_hit, 1.0, 0.0, 0.25)
+
+
+func _set_hit(v: float) -> void:
+	_hit_a = v
+	queue_redraw()
+
+
+func damage_flash() -> void:
+	_dmg_a = 0.85
+	create_tween().tween_method(_set_dmg, 0.85, 0.0, 0.7)
+
+
+func _set_dmg(v: float) -> void:
+	_dmg_a = v
+	queue_redraw()
 
 
 func _in_pause_zone(pos: Vector2) -> bool:
@@ -113,6 +138,10 @@ func _img(n: String, center: Vector2, diameter: float, tint: Color = Color.WHITE
 
 
 func _draw() -> void:
+	if _dmg_a > 0.01:
+		var vt := _t("hud_damage_vignette")
+		if vt != null:
+			draw_texture_rect(vt, Rect2(Vector2.ZERO, _vp()), false, Color(1, 1, 1, _dmg_a))
 	var c := _stick_center if _stick_id != -1 else _stick_home()
 	var k := _stick_pos if _stick_id != -1 else c
 	if not _img("hud_stick_base", c, STICK_RADIUS * 2.2, Color(1, 1, 1, 0.8)):
@@ -139,3 +168,5 @@ func _draw() -> void:
 		draw_line(m + Vector2(5, 0), m + Vector2(14, 0), Color(1, 1, 1, 0.9), 2.0)
 		draw_line(m + Vector2(0, -14), m + Vector2(0, -5), Color(1, 1, 1, 0.9), 2.0)
 		draw_line(m + Vector2(0, 5), m + Vector2(0, 14), Color(1, 1, 1, 0.9), 2.0)
+	if _hit_a > 0.01 and _hit_tex != null:
+		draw_texture_rect(_hit_tex, Rect2(m - Vector2(44, 44), Vector2(88, 88)), false, Color(1, 1, 1, _hit_a))

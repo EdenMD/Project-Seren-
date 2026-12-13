@@ -8,7 +8,7 @@ const TIPS := [
 	"Open the pause menu at any time to save or take a break.",
 	"Every choice you make shapes how the chapter unfolds.",
 ]
-const TARGET := "res://main.tscn"
+var TARGET := "res://main.tscn"
 
 var _fill: ColorRect
 var _bar_w := 600.0
@@ -21,6 +21,8 @@ func _init() -> void:
 
 
 func build() -> void:
+	if Orchestrator.active():
+		TARGET = Orchestrator.next_scene
 	var vp := get_viewport_rect().size
 	var shade := TextureRect.new()
 	shade.texture = UI.gradient_v(0.0, 0.88)

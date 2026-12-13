@@ -98,7 +98,7 @@ key back
 wait_log SEREN: screen menu 30
 wait 2
 
-section Briefing and loading
+section Briefing and the story scenes
 tap_ui btn_chapters
 wait_log SEREN: screen chapters 30
 wait 3
@@ -110,8 +110,27 @@ tap_ui btn_play
 wait_log SEREN: screen loading 30
 wait 1
 shot loading
+wait_log SEREN: screen story prologue_a 120
+wait 3
+shot story_1
+tap_ui story_tap
+wait 2
+tap_ui story_tap
+wait_log SEREN: beat 2 15
+wait 2
+shot story_2
+tap_ui btn_auto
+wait_log SEREN: story auto true 15
+tap_ui btn_auto
+wait_log SEREN: story auto false 15
+tap_ui btn_skip
+wait_log SEREN: target confirm_yes 15
+wait 1.5
+shot story_skip_dialog
+tap_ui confirm_yes
+wait_log SEREN: story done prologue_a 20
 
-section Gameplay - the first event
+section Gameplay - the walk (placeholder level)
 wait_log SEREN: screen gameplay 180
 wait_log SEREN: radio elias 60
 wait 2
@@ -135,8 +154,18 @@ wait_log SEREN: objective fire done 90
 wait_log SEREN: objective jump start 90
 jump 3 | shot jumping 1
 wait_log SEREN: objective jump done 90
-wait_log SEREN: event-complete shown 90
+wait_log SEREN: level street_walk done 90
+
+section The attack story and the end of the event
+wait_log SEREN: screen story prologue_b 120
 wait 3
+shot story_attack
+tap_ui btn_skip
+wait_log SEREN: target confirm_yes 15
+wait 1.5
+tap_ui confirm_yes
+wait_log SEREN: screen event_complete 60
+wait 4
 shot event_complete
 expect_log SEREN: saved
 

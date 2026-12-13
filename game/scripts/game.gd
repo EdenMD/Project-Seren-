@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Game": settings, saved progress, currencies.
 
 const CH = preload("res://scripts/chapters_data.gd")
-const VERSION := "0.0.20"
+const VERSION := "0.0.22"
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.cfg"
 

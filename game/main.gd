@@ -37,6 +37,11 @@ var cam: Camera3D
 var hud: Control
 var gun: Node3D
 var flash: MeshInstance3D
+var flash_sprite: Sprite3D = null
+var _flash_tex: Array = []
+var _hole_tex: Array = []
+var _hp_fill: TextureProgressBar = null
+var health := 100.0
 var fps_label: Label
 var obj_label: Label
 var radio = null
@@ -77,6 +82,7 @@ func _ready() -> void:
 		if m != null:
 			_assets = m.get_script_constant_map().get("DATA", {})
 	_build_environment()
+	_build_backdrop()
 	_build_ground()
 	var props := _scatter_props()
 	_spawn_user_props()
@@ -131,8 +137,37 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
+func _build_backdrop() -> void:
+	# A painted city skyline wrapped around the play area (ground level = the 75% line of the picture).
+	var t := UI.tex("backdrop/backdrop_city_day.webp")
+	if t == null:
+		return
+	var radius := 150.0
+	var height := 200.0
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = radius
+	cyl.bottom_radius = radius
+	cyl.height = height
+	cyl.radial_segments = 64
+	cyl.rings = 1
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = t
+	mat.cull_mode = BaseMaterial3D.CULL_FRONT
+	mat.disable_fog = true
+	cyl.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = cyl
+	mi.position = Vector3(0.0, height * 0.25, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
 func _build_ground() -> void:
 	var body := StaticBody3D.new()
+	body.set_meta("ground", true)
 	body.position = Vector3(0, -0.5, 0)
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
@@ -301,9 +336,13 @@ func _spawn_gallery() -> Array:
 	var packs: Dictionary = data.get("packs", {})
 	var ring := 0
 	for pack in packs:
-		var list: Array = packs[pack]
-		if list.is_empty():
+		var full: Array = packs[pack]
+		if full.is_empty() or ring >= 3:
 			continue
+		var list: Array = []
+		var step := maxf(1.0, float(full.size()) / 8.0)
+		for k in mini(full.size(), 8):
+			list.append(full[int(float(k) * step)])
 		result[2] += 1
 		var radius := 8.0 + ring * 5.0
 		for i in list.size():
@@ -398,6 +437,24 @@ func _build_player() -> void:
 	flash.position = Vector3(0, 0, -0.3)
 	flash.visible = false
 	gun.add_child(flash)
+	for n in range(1, 7):
+		var ft := UI.tex("hud/hud_muzzle_flash%s.webp" % ("" if n == 1 else "_%02d" % n))
+		if ft != null:
+			_flash_tex.append(ft)
+	if not _flash_tex.is_empty():
+		flash_sprite = Sprite3D.new()
+		flash_sprite.texture = _flash_tex[0]
+		flash_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		flash_sprite.shaded = false
+		flash_sprite.transparent = true
+		flash_sprite.pixel_size = 0.0014
+		flash_sprite.position = Vector3(0, 0, -0.32)
+		flash_sprite.visible = false
+		gun.add_child(flash_sprite)
+	for n in range(1, 9):
+		var ht := UI.tex("hud/hud_bullet_hole%s.webp" % ("" if n == 1 else "_%02d" % n))
+		if ht != null:
+			_hole_tex.append(ht)
 	cam.add_child(gun)
 
 
@@ -431,8 +488,45 @@ func _build_ui() -> void:
 	layer.add_child(pause_btn)
 	UI.target(pause_btn, "btn_pause")
 
+	var hf := UI.tex("hud/hud_health_frame.webp")
+	var hl := UI.tex("hud/hud_health_fill.webp")
+	if hf != null and hl != null:
+		var hp := Control.new()
+		hp.position = Vector2(24, 96)
+		hp.scale = Vector2(0.62, 0.62)
+		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hp_fill = TextureProgressBar.new()
+		_hp_fill.texture_progress = hl
+		_hp_fill.min_value = 0.0
+		_hp_fill.max_value = 100.0
+		_hp_fill.step = 0.1
+		_hp_fill.value = health
+		_hp_fill.position = Vector2(16, 16)
+		_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp.add_child(_hp_fill)
+		var frame := TextureRect.new()
+		frame.texture = hf
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp.add_child(frame)
+		layer.add_child(hp)
+
 	radio = RadioScript.new()
 	layer.add_child(radio)
+
+
+func take_damage(amount: float) -> void:
+	health = maxf(0.0, health - amount)
+	if _hp_fill != null:
+		_hp_fill.value = health
+	hud.damage_flash()
+	Audio.play("ui_error", -6.0)
+	print("SEREN: hp %d" % int(health))
+	if health <= 0.0:
+		health = 100.0
+		if _hp_fill != null:
+			_hp_fill.value = health
+		player.position = Vector3(0, 1.0, 0)
+		player.velocity = Vector3.ZERO
 
 
 # ---- pause / Android Back ----------------------------------------------------
@@ -504,6 +598,12 @@ func _finish_event() -> void:
 	if _event_done:
 		return
 	_event_done = true
+	if Orchestrator.active():
+		obj_label.text = ""
+		radio.say("elias", "That is it. You did well, Seren. Come back to me.", 2.0)
+		print("SEREN: level street_walk done")
+		get_tree().create_timer(3.0).timeout.connect(Orchestrator.advance)
+		return
 	var before := Game.chapter_progress(Game.selected_chapter)
 	Game.complete_event(EVENT_ID)
 	var after := Game.chapter_progress(Game.selected_chapter)
@@ -593,8 +693,13 @@ func _fire() -> void:
 	# recoil + muzzle flash
 	gun.position = GUN_REST + Vector3(0.0, 0.02, 0.07)
 	create_tween().tween_property(gun, "position", GUN_REST, 0.12)
-	flash.visible = true
-	get_tree().create_timer(0.05).timeout.connect(func(): flash.visible = false)
+	if flash_sprite != null:
+		flash_sprite.texture = _flash_tex[randi() % _flash_tex.size()]
+		flash_sprite.visible = true
+		get_tree().create_timer(0.06).timeout.connect(func(): flash_sprite.visible = false)
+	else:
+		flash.visible = true
+		get_tree().create_timer(0.05).timeout.connect(func(): flash.visible = false)
 	# hit scan from the centre of the screen
 	var from := cam.global_position
 	var to := from + (-cam.global_transform.basis.z) * 120.0
@@ -605,17 +710,33 @@ func _fire() -> void:
 		if not _logged_hit:
 			_logged_hit = true
 			print("SEREN: hit")
-		var mark := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.06
-		sm.height = 0.12
-		var mm := StandardMaterial3D.new()
-		mm.albedo_color = Color(0.05, 0.05, 0.05)
-		sm.material = mm
-		mark.mesh = sm
-		add_child(mark)
-		mark.global_position = hit.position + hit.normal * 0.02
-		get_tree().create_timer(10.0).timeout.connect(mark.queue_free)
+		var collider: Object = hit.collider
+		if collider != null and not collider.has_meta("ground"):
+			hud.show_hitmarker()
+		if not _hole_tex.is_empty():
+			var hole := Sprite3D.new()
+			hole.texture = _hole_tex[randi() % _hole_tex.size()]
+			hole.pixel_size = 0.0007
+			hole.shaded = false
+			hole.transparent = true
+			add_child(hole)
+			var nrm: Vector3 = hit.normal
+			hole.global_position = hit.position + nrm * 0.012
+			var upv := Vector3.UP if absf(nrm.dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+			hole.look_at(hole.global_position + nrm, upv, true)
+			get_tree().create_timer(14.0).timeout.connect(hole.queue_free)
+		else:
+			var mark := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.06
+			sm.height = 0.12
+			var mm := StandardMaterial3D.new()
+			mm.albedo_color = Color(0.05, 0.05, 0.05)
+			sm.material = mm
+			mark.mesh = sm
+			add_child(mark)
+			mark.global_position = hit.position + hit.normal * 0.02
+			get_tree().create_timer(10.0).timeout.connect(mark.queue_free)
 
 
 func _physics_process(delta: float) -> void:
