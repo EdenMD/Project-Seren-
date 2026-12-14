@@ -35,6 +35,10 @@ func build() -> void:
 	var btn := UI.button("CONTINUE", "primary", 32, 78)
 	btn.pressed.connect(func(): Nav.go_root("res://scenes/menu.tscn"))
 	v.add_child(btn)
+	var pad := Control.new()          # the panel art's bottom frame is taller than its content margin
+	pad.custom_minimum_size = Vector2(0, 22)
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(pad)
 	UI.target(btn, "btn_event_continue")
 	column.add_child(UI.spacer(false, true))
 	Audio.play("objective")

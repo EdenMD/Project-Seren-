@@ -9,7 +9,8 @@ Package: `com.edentech.seren`
   Newest: `/releases/latest/download/Seren-arm64.apk`.
 - **Test screenshots:** one zip per emulator, uploaded to GoFile; links are on the run's Summary page.
 - No GitHub artifacts are used (they have a small storage quota).
-- World assets are downloaded from Poly Haven (CC0) at build time - see `CREDITS.md`.
+- World assets (sky, ground, a few props) are downloaded from Poly Haven (CC0) at build time - see `CREDITS.md`.
+  The 3D character / city / sci-fi kits were removed on purpose: they added ~140 MB to the APK.
 - `.github/debug.keystore` is a fixed debug key so new APKs install over old ones.
 
 ## Screens (game/scripts)

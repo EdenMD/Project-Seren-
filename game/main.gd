@@ -86,13 +86,11 @@ func _ready() -> void:
 	_build_ground()
 	var props := _scatter_props()
 	_spawn_user_props()
-	var gallery := _spawn_gallery()
 	_build_player()
 	_build_ui()
 	print("SEREN: ready")
 	print("SEREN: assets sky=%s ground=%d models=%d props=%d" % [
 		str(_assets.get("sky", "") != ""), _assets.get("ground", {}).size(), _assets.get("models", []).size(), props])
-	print("SEREN: gallery models=%d animated=%d packs=%d" % gallery)
 	print("SEREN: screen gameplay")
 	_start_pos = player.position
 	get_tree().create_timer(1.6).timeout.connect(_begin_step.bind(0))
@@ -321,71 +319,6 @@ func _place_fitted(scene: PackedScene, pos: Vector3, target: float, by_height: b
 	inst.position = Vector3(-box.get_center().x, -box.position.y, -box.get_center().z)
 	holder.position = pos
 	return holder
-
-
-func _spawn_gallery() -> Array:
-	# A ring of labelled models from the downloaded open-source packs, around the player.
-	var result := [0, 0, 0]    # models, animated, packs
-	var path := "res://assets/packs_manifest.gd"
-	if not ResourceLoader.exists(path):
-		return result
-	var scr := load(path) as Script
-	if scr == null:
-		return result
-	var data: Dictionary = scr.get_script_constant_map().get("DATA", {})
-	var packs: Dictionary = data.get("packs", {})
-	var ring := 0
-	for pack in packs:
-		var full: Array = packs[pack]
-		if full.is_empty() or ring >= 3:
-			continue
-		var list: Array = []
-		var step := maxf(1.0, float(full.size()) / 8.0)
-		for k in mini(full.size(), 8):
-			list.append(full[int(float(k) * step)])
-		result[2] += 1
-		var radius := 8.0 + ring * 5.0
-		for i in list.size():
-			var mpath: String = list[i]
-			if not ResourceLoader.exists(mpath):
-				print("SEREN: gallery missing %s" % mpath)
-				continue
-			var scene := load(mpath) as PackedScene
-			if scene == null:
-				continue
-			var ang := TAU * float(i) / float(list.size()) + ring * 0.4
-			var node := _place_fitted(scene, Vector3(sin(ang) * radius, 0.0, -cos(ang) * radius), 2.0, true)
-			if node == null:
-				continue
-			node.look_at(Vector3(0.0, node.position.y, 0.0), Vector3.UP, true)   # model front (+Z) faces the player
-			var label := Label3D.new()
-			label.text = mpath.get_file().get_basename()
-			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			label.pixel_size = 0.008
-			label.font_size = 48
-			label.outline_size = 12
-			label.position = Vector3(0.0, 2.4, 0.0)
-			node.add_child(label)
-			var players := node.find_children("*", "AnimationPlayer", true, false)
-			if not players.is_empty():
-				var ap := players[0] as AnimationPlayer
-				var pick := ""
-				for nm in ap.get_animation_list():
-					if String(nm).to_lower().contains("idle"):
-						pick = nm
-						break
-				if pick == "":
-					for nm in ap.get_animation_list():
-						if String(nm) != "RESET":
-							pick = nm
-							break
-				if pick != "":
-					ap.get_animation(pick).loop_mode = Animation.LOOP_LINEAR
-					ap.play(pick)
-					result[1] += 1
-			result[0] += 1
-		ring += 1
-	return result
 
 
 func _build_player() -> void:

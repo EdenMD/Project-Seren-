@@ -148,9 +148,12 @@ func _build_left(vp: Vector2) -> void:
 	var cols := 1 if count == 1 else 2
 	var gap := 18.0
 	var right_w := clampf(vp.x * 0.26, 340.0, 420.0)
-	var avail_w := vp.x - 64.0 - right_w - 28.0 - 10.0
+	# use the real safe-area margins (phones with notches / gesture bars have bigger side insets than
+	# the old fixed 64 px, which made the tiles run underneath the button column)
+	var m := UI.safe_margins(get_viewport())
+	var avail_w := vp.x - float(m.x + m.z) - right_w - 28.0 - 10.0 - 8.0
 	var rows := int(ceil(float(count) / float(cols)))
-	var avail_h := vp.y - 40.0 - small.size.y - 36.0
+	var avail_h := vp.y - float(m.y + m.w) - small.size.y - 36.0
 	var tile_w := (avail_w - gap * float(cols - 1)) / float(cols)
 	var tile_h := minf(tile_w / 2.2, (avail_h - gap * float(rows - 1)) / float(rows))
 

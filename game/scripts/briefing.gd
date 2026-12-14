@@ -74,7 +74,7 @@ func build() -> void:
 	body.add_child(right)
 	fade_in(right, 0.15)
 	var rv := VBoxContainer.new()
-	rv.add_theme_constant_override("separation", 8)
+	rv.add_theme_constant_override("separation", 12)
 	right.add_child(rv)
 
 	var done_pct := Game.chapter_progress(str(ch["id"]))

@@ -117,7 +117,7 @@ func _show_page(key: String) -> void:
 		"about":
 			_pane.add_child(UI.label("THE LAST GENESIS", 34, UI.TEXT, true))
 			_pane.add_child(UI.label("Version %s   -   Edentech" % Game.VERSION, 24, UI.CYAN, false))
-			var credits := UI.label("World assets: Poly Haven, Quaternius, KayKit (CC0).\nUI font: Rajdhani (SIL Open Font License).\nArt created by Edentech with AI image tools.\nSound effects synthesised in-house.", 22, Color(0.82, 0.9, 0.96), false)
+			var credits := UI.label("World assets: Poly Haven (CC0).\nUI font: Rajdhani (SIL Open Font License).\nArt created by Edentech with AI image tools.\nSound effects synthesised in-house.", 22, Color(0.82, 0.9, 0.96), false)
 			credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			credits.custom_minimum_size = Vector2(100, 0)
 			_pane.add_child(credits)

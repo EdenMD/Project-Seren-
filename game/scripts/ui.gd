@@ -139,14 +139,50 @@ static func glass() -> StyleBox:
 	return s
 
 
-static func _button_style(kind: String, state: String) -> StyleBox:
+static var _btn_tex: Dictionary = {}
+
+
+## The button art scaled to `h` pixels tall (cached per art + height).
+static func _button_tex(art: String, h: int) -> Texture2D:
+	var key := "%s@%d" % [art, h]
+	if _btn_tex.has(key):
+		return _btn_tex[key]
+	var src := tex(art)
+	var out: Texture2D = src
+	if src != null:
+		var img := src.get_image()
+		if img != null:
+			if img.is_compressed():
+				img.decompress()
+			var k := float(h) / float(img.get_height())
+			img.resize(maxi(16, int(round(float(img.get_width()) * k))), h, Image.INTERPOLATE_LANCZOS)
+			out = ImageTexture.create_from_image(img)
+	_btn_tex[key] = out
+	return out
+
+
+static func _button_style(kind: String, state: String, height: int = 76) -> StyleBox:
 	var art := "ui/ui_button_secondary.webp"
 	if kind == "primary" or (kind == "seg" and state == "pressed"):
 		art = "ui/ui_button_primary.webp"
 	if state == "disabled":
 		art = "ui/ui_button_disabled.webp"
 	if kind != "ghost" and tex(art) != null:
-		var st := nine(art, 70, 34, 58, 8)
+		# The button art (512x128) has inner border lines at ~27% and ~74% of its height. Stretching it as a
+		# nine-patch to a shorter button squashed those lines into the middle, right through the label.
+		# So the art is scaled once to the button's exact height (cached) and only stretched sideways.
+		var st := StyleBoxTexture.new()
+		st.texture = _button_tex(art, height)
+		var k := float(height) / 128.0
+		var mx := maxi(int(round(70.0 * k)), 16)
+		st.texture_margin_left = mx
+		st.texture_margin_right = mx
+		st.texture_margin_top = 0
+		st.texture_margin_bottom = 0
+		st.content_margin_left = maxi(int(round(58.0 * k)), 20)
+		st.content_margin_right = st.content_margin_left
+		st.content_margin_top = 4
+		st.content_margin_bottom = 4
 		if kind == "danger" and state != "disabled":
 			st.modulate_color = Color(1.0, 0.45, 0.5)
 		if state == "hover":
@@ -212,11 +248,11 @@ static func button(text: String, kind: String = "secondary", font_size: int = 28
 			b.add_theme_constant_override("outline_size", 5)
 			b.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 0.95))
 	b.add_theme_color_override("font_disabled_color", Color(0.5, 0.56, 0.62))
-	b.add_theme_stylebox_override("normal", _button_style(kind, "normal"))
-	b.add_theme_stylebox_override("hover", _button_style(kind, "hover"))
-	b.add_theme_stylebox_override("pressed", _button_style(kind, "pressed"))
-	b.add_theme_stylebox_override("hover_pressed", _button_style(kind, "pressed"))
-	b.add_theme_stylebox_override("disabled", _button_style(kind, "disabled"))
+	b.add_theme_stylebox_override("normal", _button_style(kind, "normal", height))
+	b.add_theme_stylebox_override("hover", _button_style(kind, "hover", height))
+	b.add_theme_stylebox_override("pressed", _button_style(kind, "pressed", height))
+	b.add_theme_stylebox_override("hover_pressed", _button_style(kind, "pressed", height))
+	b.add_theme_stylebox_override("disabled", _button_style(kind, "disabled", height))
 	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	wire(b)
 	return b
@@ -233,12 +269,18 @@ static func _press_up(b: BaseButton) -> void:
 	tw.tween_property(b, "scale", Vector2.ONE, 0.10)
 
 
-static func _play(sfx: String) -> void:
-	Audio.play(sfx)
+static func _play(b: BaseButton) -> void:
+	Audio.play(str(b.get_meta("sfx", "ui_click")))
 
 
+## Hooks up the click sound and the press animation. Safe to call twice on the same button
+## (the second call only changes the sound) - connecting the same signals again is an engine error.
 static func wire(b: BaseButton, sfx: String = "ui_click") -> void:
-	b.pressed.connect(_play.bind(sfx))
+	b.set_meta("sfx", sfx)
+	if b.has_meta("wired"):
+		return
+	b.set_meta("wired", true)
+	b.pressed.connect(_play.bind(b))
 	b.button_down.connect(_press_down.bind(b))
 	b.button_up.connect(_press_up.bind(b))
 
@@ -397,11 +439,17 @@ static func target(c: Control, tname: String) -> void:
 
 
 static func _report_target(c: Control, tname: String) -> void:
+	# The node can leave the tree while we wait (the player navigated away) - re-check after every await.
 	if not is_instance_valid(c) or not c.is_inside_tree():
 		return
-	await c.get_tree().process_frame
-	await c.get_tree().process_frame
-	await c.get_tree().create_timer(0.7).timeout       # let intro animations finish
+	var tree := c.get_tree()
+	await tree.process_frame
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	await tree.process_frame
+	if not is_instance_valid(c) or not c.is_inside_tree():
+		return
+	await tree.create_timer(0.7).timeout       # let intro animations finish
 	if not is_instance_valid(c) or not c.is_inside_tree():
 		return
 	var vp := c.get_viewport().get_visible_rect().size

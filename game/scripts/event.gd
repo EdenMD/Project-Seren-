@@ -22,10 +22,13 @@ func build() -> void:
 	# ---- left: banner, text, rewards, play
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 12)
+	left.add_theme_constant_override("separation", 8)
 	body.add_child(left)
+	# The banner is the flexible part: it takes whatever height the text and buttons leave over,
+	# so PLAY MISSION always stays on screen (it used to be pushed off the bottom on 20:9 phones).
 	var box := Control.new()
-	box.custom_minimum_size = Vector2(0, 220)
+	box.custom_minimum_size = Vector2(0, 110)
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var img := TextureRect.new()
 	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -42,7 +45,7 @@ func build() -> void:
 	_set_image(img, str(ev.get("image", "")))
 	fade_in(box, 0.05)
 
-	left.add_child(UI.label(str(ev.get("title", "")), 50, UI.TEXT, true))
+	left.add_child(UI.label(str(ev.get("title", "")), 44, UI.TEXT, true))
 	left.add_child(UI.label(str(ev.get("subtitle", "")), 26, UI.AMBER, true))
 	var cd := UI.label(Content.remaining_text(ev), 26, UI.CYAN, true)
 	left.add_child(cd)
@@ -51,7 +54,6 @@ func build() -> void:
 	desc.custom_minimum_size = Vector2(100, 0)
 	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_child(desc)
-	left.add_child(UI.spacer(false, true))
 
 	var rewards := HBoxContainer.new()
 	rewards.add_theme_constant_override("separation", 12)
@@ -59,7 +61,7 @@ func build() -> void:
 	rewards.add_child(UI.chip("icon_currency_credits", int(ev.get("reward_credits", 0))))
 	rewards.add_child(UI.chip("icon_currency_shards", int(ev.get("reward_shards", 0))))
 	left.add_child(rewards)
-	var play := UI.button("PLAY MISSION", "primary", 32, 80)
+	var play := UI.button("PLAY MISSION", "primary", 32, 72)
 	play.pressed.connect(func(): UI.toast(self, "The mission opens with the next update", "icon_info"))
 	left.add_child(play)
 	UI.target(play, "btn_event_play")
