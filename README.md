@@ -22,3 +22,6 @@ Story data lives in `scripts/chapters_data.gd`. UI is built in code and uses art
 ## Online content
 Events and downloadable chapters come from one `content.json` - see `docs/CONTENT_HOSTING.md`.
 Autoload `Content` (scripts/content.gd) handles the manifest, images, chapter downloads and leaderboards.
+
+## Documentation
+Full project documentation (architecture, how every level works, kits, enemies, build/CI, testing, Termux workflow, known issues): [`docs/README.md`](docs/README.md).

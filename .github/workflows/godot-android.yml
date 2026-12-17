@@ -2,6 +2,8 @@ name: Build and Test Android APK (Godot)
 
 on:
   push:
+    tags-ignore:
+      - 'v*'        # version tags (git tag v0.0.24) do not start another build
   workflow_dispatch:
 
 permissions:
