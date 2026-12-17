@@ -12,6 +12,11 @@ const UI = preload("res://scripts/ui.gd")
 const RadioScript = preload("res://scripts/radio.gd")
 const PauseScript = preload("res://scripts/pause_menu.gd")
 const Donut = preload("res://scripts/donut.gd")
+const KitLevels = preload("res://scripts/kit_levels.gd")
+const PlayerBody = preload("res://scripts/player_body.gd")
+const SentryScript = preload("res://enemies/sentry.gd")
+const PLAYER_DAMAGE := 20.0           # per rifle hit (a Sentry has 240 HP = 12 hits)
+const MAX_SENTRIES := 6
 
 # The first event ("A Normal Day"): the Orchestrator (Dr. Venn) guides Seren step by step.
 const EVENT_ID := "prologue"
@@ -68,6 +73,16 @@ var _logged_fire := false
 var _logged_hit := false
 
 
+# ---- kit levels (Lab Kit / Military Base Kit) ----
+var _kit_mode := false
+var _kit_name := ""
+var _kit := {}
+var _kit_room := -1
+var _kit_done := false
+var _spawn_pos := Vector3(0, 1.0, 0)
+var _bot: Node = null
+
+
 func _ready() -> void:
 	Nav.register(scene_file_path)
 	_low = OS.has_feature("emulator")
@@ -81,17 +96,43 @@ func _ready() -> void:
 		var m: Script = load("res://assets/manifest.gd")
 		if m != null:
 			_assets = m.get_script_constant_map().get("DATA", {})
-	_build_environment()
-	_build_backdrop()
-	_build_ground()
-	var props := _scatter_props()
-	_spawn_user_props()
+	if OS.get_environment("SEREN_LEVEL") != "":
+		Game.dev_level = OS.get_environment("SEREN_LEVEL")      # test runs / CI
+	_kit_name = Game.dev_level
+	if _kit_name == "":
+		_kit_name = OS.get_environment("SEREN_LEVEL")      # dev / CI override
+	Game.dev_level = ""                  # one-shot: the next normal play starts the regular level
+	if _kit_name == "" and Orchestrator.active():
+		_kit_name = Orchestrator.level
+	_kit_mode = KitLevels.has(_kit_name)
+	var props := 0
+	if _kit_mode:
+		_kit = KitLevels.build(self, _kit_name)
+		_spawn_pos = (_kit["spawn"] as Vector3) + Vector3(0, 1.0, 0)
+		print("SEREN: kit level %s built (%s)" % [_kit_name, str(_kit["title"])])
+	else:
+		_build_environment()
+		_build_backdrop()
+		_build_ground()
+		props = _scatter_props()
+		_spawn_user_props()
 	_build_player()
 	_build_ui()
 	print("SEREN: ready")
 	print("SEREN: assets sky=%s ground=%d models=%d props=%d" % [
 		str(_assets.get("sky", "") != ""), _assets.get("ground", {}).size(), _assets.get("models", []).size(), props])
 	print("SEREN: screen gameplay")
+	if _kit_mode:
+		player.position = _spawn_pos
+		_start_pos = player.position
+		obj_label.text = "LEVEL:  " + str(_kit["title"])
+		_kit_tick()
+		if OS.get_environment("SEREN_BOT") != "1":          # the walk-through test bot has no enemies
+			_spawn_kit_enemies()
+		if OS.get_environment("SEREN_BOT") in ["1", "2"]:
+			_bot = preload("res://scripts/kit_bot.gd").new()
+			add_child(_bot)
+		return
 	_start_pos = player.position
 	get_tree().create_timer(1.6).timeout.connect(_begin_step.bind(0))
 
@@ -322,7 +363,8 @@ func _place_fitted(scene: PackedScene, pos: Vector3, target: float, by_height: b
 
 
 func _build_player() -> void:
-	player = CharacterBody3D.new()
+	player = PlayerBody.new()
+	player.damaged.connect(take_damage)
 	player.position = Vector3(0, 1.0, 0)
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -458,7 +500,7 @@ func take_damage(amount: float) -> void:
 		health = 100.0
 		if _hp_fill != null:
 			_hp_fill.value = health
-		player.position = Vector3(0, 1.0, 0)
+		player.position = _spawn_pos
 		player.velocity = Vector3.ZERO
 
 
@@ -646,6 +688,9 @@ func _fire() -> void:
 		var collider: Object = hit.collider
 		if collider != null and not collider.has_meta("ground"):
 			hud.show_hitmarker()
+		if collider != null and collider.has_method("hurt"):
+			collider.hurt(PLAYER_DAMAGE, hit.position)      # enemy: no bullet hole, just the hit effects
+			return
 		if not _hole_tex.is_empty():
 			var hole := Sprite3D.new()
 			hole.texture = _hole_tex[randi() % _hole_tex.size()]
@@ -710,11 +755,61 @@ func _physics_process(delta: float) -> void:
 	if want_fire:
 		_fire()
 
-	_check_step(delta)
+	if _kit_mode:
+		_kit_tick()
+	else:
+		_check_step(delta)
 
 	if player.position.y < -15.0:
-		player.position = Vector3(0, 1.0, 0)
+		player.position = _spawn_pos
 		player.velocity = Vector3.ZERO
+
+
+var _kills := 0
+
+
+func _spawn_kit_enemies() -> void:
+	var pts: Array = _kit.get("enemy_spawns", [])
+	var n := 0
+	for p in pts:
+		if n >= MAX_SENTRIES:
+			break
+		var e = SentryScript.new()
+		e.position = (p as Vector3) + Vector3(0, 0.05, 0)        # set before entering the tree
+		add_child(e)
+		e.target = player
+		e.died.connect(_on_enemy_died)
+		n += 1
+	print("SEREN: enemies spawned %d" % n)
+
+
+func _on_enemy_died(_e) -> void:
+	_kills += 1
+	print("SEREN: enemy down %d" % _kills)
+
+
+## Kit levels: switch the lighting mood per room, log room changes, finish when the last room is reached.
+func _kit_tick() -> void:
+	if _kit.is_empty() or _kit_done:
+		return
+	var p := Vector2(player.global_position.x, player.global_position.z)
+	var rooms: Array = _kit["rooms"]
+	for i in range(rooms.size()):
+		if (rooms[i]["rect"] as Rect2).has_point(p):
+			if i != _kit_room:
+				_kit_room = i
+				KitLevels.apply_room_env(cam, rooms[i])
+				print("SEREN: kit room %d %s" % [i, str(rooms[i]["id"])])
+			break
+	var g: Vector3 = _kit["goal"]
+	if Vector2(g.x, g.z).distance_to(p) < 3.0:
+		_kit_done = true
+		print("SEREN: kit level %s done" % _kit_name)
+		Audio.play("objective")
+		obj_label.text = "LEVEL COMPLETE"
+		UI.toast(self, "Level complete", "icon_saved")
+		if Orchestrator.active():
+			get_tree().create_timer(2.5).timeout.connect(Orchestrator.advance)
 
 
 func _process(delta: float) -> void:

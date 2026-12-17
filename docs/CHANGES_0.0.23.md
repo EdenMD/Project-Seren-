@@ -8,3 +8,7 @@
   duplicate signal-connect errors fixed (`UI.wire` is idempotent); target logging can't error after navigation.
 - Tests: flow ordering bug (pause vs "objective move start") fixed; slower settings-tab waits.
 - Releases now list size + SHA-256 of each APK, and warn when an APK is over 200 MB.
+- NEW: Lab Kit (3 chains) and Military Base Kit from EdenMD/vitePlay are playable in the game: `game/kits/`,
+  `scripts/kit_levels.gd`, kit mode in `main.gd`. Military kit got a collision pass (`kits/military/collision.gd`).
+  Try them: Settings -> About -> LEVEL TEST. A headless bot (`scripts/kit_bot.gd`, `SEREN_BOT=1`) walks each level with the
+  real physics; the workflow runs it before exporting. Chapter data can use `{"kind":"play","level":"military_base"}`.

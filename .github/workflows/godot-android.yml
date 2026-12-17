@@ -88,6 +88,28 @@ jobs:
           godot --headless --path "$PROJECT_DIR" --import || true
           godot --headless --path "$PROJECT_DIR" --import || true
 
+      - name: Kit levels - can the character live in them? (headless bot walk)
+        run: |
+          # walks the Lab and Military Base levels with the real controls + physics; fails if the player falls,
+          # gets stuck, can't reach a door or never reaches the last room
+          FAIL=0
+          for LV in lab_genesis lab_awakening lab_combat military_base; do
+            SEREN_BOT=1 SEREN_LEVEL=$LV timeout 240 godot --headless --path "$PROJECT_DIR" res://main.tscn 2>&1 | tee "/tmp/kit_$LV.log" | grep -E "SEREN: bot (RESULT|STUCK|FAIL)" || true
+            grep -q "bot RESULT PASS" "/tmp/kit_$LV.log" || { echo "::error::kit level $LV failed the walk test"; FAIL=1; }
+          done
+          exit $FAIL
+
+      - name: Enemies - can the player fight Sentries? (headless combat bot)
+        run: |
+          # SEREN_BOT=2: the bot teleports to the fight, aims with the real camera, fires the real weapon and takes real damage.
+          # PASS = every Sentry killed AND the player took damage (so they really attack).
+          FAIL=0
+          for LV in military_base lab_combat; do
+            SEREN_BOT=2 SEREN_LEVEL=$LV timeout 150 godot --headless --path "$PROJECT_DIR" res://main.tscn 2>&1 | tee "/tmp/combat_$LV.log" | grep -E "SEREN: bot COMBAT" || true
+            grep -q "COMBAT RESULT PASS" "/tmp/combat_$LV.log" || { echo "::error::combat test failed on $LV"; FAIL=1; }
+          done
+          exit $FAIL
+
       - name: Export APK
         run: |
           set -e

@@ -117,10 +117,23 @@ func _show_page(key: String) -> void:
 		"about":
 			_pane.add_child(UI.label("THE LAST GENESIS", 34, UI.TEXT, true))
 			_pane.add_child(UI.label("Version %s   -   Edentech" % Game.VERSION, 24, UI.CYAN, false))
-			var credits := UI.label("World assets: Poly Haven (CC0).\nUI font: Rajdhani (SIL Open Font License).\nArt created by Edentech with AI image tools.\nSound effects synthesised in-house.", 22, Color(0.82, 0.9, 0.96), false)
+			var credits := UI.label("World assets: Poly Haven, Kenney, Quaternius (CC0).\nSentry robot: Godot TPS demo, J. Linietsky & F. Calabro (CC-BY 3.0).\nUI font: Rajdhani (SIL Open Font License).\nArt created by Edentech with AI image tools.\nSound effects synthesised in-house.", 22, Color(0.82, 0.9, 0.96), false)
 			credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			credits.custom_minimum_size = Vector2(100, 0)
 			_pane.add_child(credits)
+			# level test: walk the new Lab Kit / Military Base Kit rooms (free roam, no objectives)
+			_pane.add_child(UI.label("LEVEL TEST", 24, UI.AMBER, true))
+			var grid := GridContainer.new()
+			grid.columns = 2
+			grid.add_theme_constant_override("h_separation", 14)
+			grid.add_theme_constant_override("v_separation", 10)
+			_pane.add_child(grid)
+			for lv in [["lab_genesis", "LAB: GENESIS"], ["lab_awakening", "LAB: AWAKENING"], ["lab_combat", "LAB: COMBAT"], ["military_base", "MILITARY BASE"]]:
+				var tb := UI.button(str(lv[1]), "secondary", 22, 56)
+				tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				tb.pressed.connect(_on_level_test.bind(str(lv[0])))
+				grid.add_child(tb)
+				UI.target(tb, "btn_level_" + str(lv[0]))
 	print("SEREN: settings page %s" % key)
 
 
@@ -203,6 +216,12 @@ func _on_delete_downloads() -> void:
 	Content.delete_downloads()
 	UI.toast(self, "Downloads deleted", "icon_info")
 	_show_page("data")
+
+
+func _on_level_test(level_name: String) -> void:
+	Game.dev_level = level_name
+	print("SEREN: level test %s" % level_name)
+	Nav.go("res://main.tscn")
 
 
 func _on_reset() -> void:

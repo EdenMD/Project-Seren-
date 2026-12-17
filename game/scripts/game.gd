@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Game": settings, saved progress, currencies.
 
 const CH = preload("res://scripts/chapters_data.gd")
-const VERSION := "0.0.23"
+const VERSION := "0.0.24"
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -16,6 +16,7 @@ var shards := 10
 var completed: Dictionary = {}          # event id -> true
 var selected_chapter := "ch1"
 var selected_event := ""
+var dev_level := ""                     # set by Settings -> Data level test; main.gd plays this kit level
 var event_best: Dictionary = {}         # event id -> best score on this device
 
 
