@@ -1,55 +1,78 @@
-extends Control
-## Touch HUD for first person: left = move stick, right = look drag,
-## JUMP + FIRE buttons on the right edge, crosshair in the middle.
+extends GameHUD
+## The game HUD = the circuit HUD (circuit/game_hud.gd: move pad, shoot / jump / reload / grenade / swap,
+## health + armor, weapon panel, utility shop) plus what the game itself needs on top:
+## look-drag, pause button, crosshair, hit marker and the red damage vignette.
+## main.gd reads: move, look_delta, jump_held, jump_tapped and calls show_hitmarker() / damage_flash().
 
-const STICK_RADIUS := 110.0
-const JUMP_RADIUS := 80.0
-const FIRE_RADIUS := 80.0
+signal pause_requested
+
 const ART := "res://art/hud/"
 
+var move := Vector2.ZERO            # x = right, y = DOWN (-1 = forward), same convention as before
+var look_delta := Vector2.ZERO
+var jump_tapped := false            # set on press, cleared by the game (never missed, even at low fps)
+var jump_held: bool:
+	get:
+		return b_jump != null and b_jump.down
+
+var pause_btn: TextureButton
+var stack: Array = []               # labels placed under the health bar (objective, FPS)
+
+var _last_pad := Vector2.ZERO
 var _tex := {}
 var _hit_a := 0.0
 var _hit_tex: Texture2D = null
 var _dmg_a := 0.0
 
-var move := Vector2.ZERO
-var look_delta := Vector2.ZERO
-var jump_held := false
-var fire_held := false
-var jump_tapped := false   # set on press, cleared by the game (never missed, even at low fps)
-var fire_tapped := false
-
-var _stick_id := -1
-var _stick_center := Vector2.ZERO
-var _stick_pos := Vector2.ZERO
-var _jump_id := -1
-var _fire_id := -1
-var _look_id := -1
-
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	get_viewport().size_changed.connect(queue_redraw)
+	super._ready()
+	set_anchors_preset(Control.PRESET_TOP_LEFT)    # under a CanvasLayer the parent has no size: we size ourselves
+	move_changed.connect(_on_pad_move)
+	jumped.connect(func(): jump_tapped = true)
+	looked.connect(func(r: Vector2): look_delta += r)
+	pause_btn = UI.icon_button("icon_pause", 52)
+	pause_btn.pressed.connect(func(): pause_requested.emit())
+	add_child(pause_btn)
+	add_blocker(pause_btn)
+	UI.target(pause_btn, "btn_pause")
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+	layout()      # the base class laid out before the pause button existed
 
 
-# Our own size is 0x0 under a CanvasLayer, so always use the viewport.
-func _vp() -> Vector2:
-	return get_viewport_rect().size
+func _on_pad_move(v: Vector2) -> void:
+	# The pad reports every frame; only write `move` when the pad value really changes, so code that sets
+	# hud.move itself (the test bots) is not overwritten by an idle pad.
+	if v != _last_pad:
+		_last_pad = v
+		move = Vector2(v.x, -v.y)
 
 
-func _jump_center() -> Vector2:
-	var v := _vp()
-	return Vector2(v.x - 170.0, v.y - 170.0)
+func _fit() -> void:
+	position = Vector2.ZERO
+	size = get_viewport_rect().size
+	queue_redraw()
 
 
-func _fire_center() -> Vector2:
-	var v := _vp()
-	return Vector2(v.x - 170.0, v.y - 380.0)
+func layout() -> void:
+	super.layout()
+	if pause_btn == null or size.x < 50.0:
+		return
+	var ps := maxf(40.0, b_util.radius * 2.0)
+	pause_btn.custom_minimum_size = Vector2(ps, ps)
+	pause_btn.size = Vector2(ps, ps)
+	var c := b_util.center() + Vector2(0.0, b_util.radius + ps * 0.5 + 12.0)
+	pause_btn.position = c - pause_btn.size * 0.5
 
 
-func _stick_home() -> Vector2:
-	return Vector2(200.0, _vp().y - 190.0)
+func _process(delta: float) -> void:
+	super._process(delta)
+	var y := vitals.position.y + vitals.size.y * vitals.scale.y + 6.0
+	for c in stack:
+		if is_instance_valid(c):
+			c.position = Vector2(vitals.position.x + 4.0, y)
+			y += c.get_combined_minimum_size().y + 2.0
 
 
 func _t(n: String) -> Texture2D:
@@ -81,92 +104,21 @@ func _set_dmg(v: float) -> void:
 	queue_redraw()
 
 
-func _in_pause_zone(pos: Vector2) -> bool:
-	return pos.x > _vp().x - 130.0 and pos.y < 120.0
-
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		var pos: Vector2 = event.position
-		if event.pressed and _in_pause_zone(pos):
-			return
-		if event.pressed:
-			if _jump_id == -1 and pos.distance_to(_jump_center()) < JUMP_RADIUS + 25.0:
-				_jump_id = event.index
-				jump_held = true
-				jump_tapped = true
-			elif _fire_id == -1 and pos.distance_to(_fire_center()) < FIRE_RADIUS + 25.0:
-				_fire_id = event.index
-				fire_held = true
-				fire_tapped = true
-			elif _stick_id == -1 and pos.x < _vp().x * 0.4:
-				_stick_id = event.index
-				_stick_center = pos
-				_stick_pos = pos
-				move = Vector2.ZERO
-			elif _look_id == -1 and pos.x >= _vp().x * 0.4:
-				_look_id = event.index
-		else:
-			if event.index == _jump_id:
-				_jump_id = -1
-				jump_held = false
-			elif event.index == _fire_id:
-				_fire_id = -1
-				fire_held = false
-			elif event.index == _stick_id:
-				_stick_id = -1
-				move = Vector2.ZERO
-			elif event.index == _look_id:
-				_look_id = -1
-		queue_redraw()
-	elif event is InputEventScreenDrag:
-		if event.index == _stick_id:
-			var off: Vector2 = (event.position - _stick_center).limit_length(STICK_RADIUS)
-			_stick_pos = _stick_center + off
-			move = off / STICK_RADIUS
-			queue_redraw()
-		elif event.index == _look_id:
-			look_delta += event.relative
-
-
-func _img(n: String, center: Vector2, diameter: float, tint: Color = Color.WHITE) -> bool:
-	var t := _t(n)
-	if t == null:
-		return false
-	draw_texture_rect(t, Rect2(center - Vector2(diameter, diameter) / 2.0, Vector2(diameter, diameter)), false, tint)
-	return true
-
-
 func _draw() -> void:
+	var vp := size
 	if _dmg_a > 0.01:
 		var vt := _t("hud_damage_vignette")
 		if vt != null:
-			draw_texture_rect(vt, Rect2(Vector2.ZERO, _vp()), false, Color(1, 1, 1, _dmg_a))
-	var c := _stick_center if _stick_id != -1 else _stick_home()
-	var k := _stick_pos if _stick_id != -1 else c
-	if not _img("hud_stick_base", c, STICK_RADIUS * 2.2, Color(1, 1, 1, 0.8)):
-		draw_circle(c, STICK_RADIUS, Color(0, 0, 0, 0.12))
-		draw_arc(c, STICK_RADIUS, 0.0, TAU, 48, Color(1, 1, 1, 0.55), 3.0)
-	if not _img("hud_stick_knob", k, 108.0, Color(1, 1, 1, 0.95)):
-		draw_circle(k, 46.0, Color(1, 1, 1, 0.45))
-
-	var j := _jump_center()
-	var jd := JUMP_RADIUS * 2.0 * (0.92 if jump_held else 1.0)
-	if not _img("hud_btn_jump", j, jd, Color(1, 1, 1, 1.0 if jump_held else 0.9)):
-		draw_circle(j, JUMP_RADIUS, Color(0.2, 0.4, 0.9, 0.5))
-		draw_string(ThemeDB.fallback_font, Vector2(j.x - 80.0, j.y + 10.0), "JUMP", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 28, Color.WHITE)
-
-	var f := _fire_center()
-	var fd := FIRE_RADIUS * 2.0 * (0.92 if fire_held else 1.0)
-	if not _img("hud_btn_fire", f, fd, Color(1, 1, 1, 1.0 if fire_held else 0.9)):
-		draw_circle(f, FIRE_RADIUS, Color(0.9, 0.2, 0.2, 0.5))
-		draw_string(ThemeDB.fallback_font, Vector2(f.x - 80.0, f.y + 10.0), "FIRE", HORIZONTAL_ALIGNMENT_CENTER, 160.0, 28, Color.WHITE)
-
-	var m := _vp() / 2.0
-	if not _img("hud_crosshair", m, 64.0, Color(1, 1, 1, 0.9)):
-		draw_line(m + Vector2(-14, 0), m + Vector2(-5, 0), Color(1, 1, 1, 0.9), 2.0)
-		draw_line(m + Vector2(5, 0), m + Vector2(14, 0), Color(1, 1, 1, 0.9), 2.0)
-		draw_line(m + Vector2(0, -14), m + Vector2(0, -5), Color(1, 1, 1, 0.9), 2.0)
-		draw_line(m + Vector2(0, 5), m + Vector2(0, 14), Color(1, 1, 1, 0.9), 2.0)
+			draw_texture_rect(vt, Rect2(Vector2.ZERO, vp), false, Color(1, 1, 1, _dmg_a))
+	var m := vp / 2.0
+	var ct := _t("hud_crosshair")
+	if ct != null:
+		draw_texture_rect(ct, Rect2(m - Vector2(28, 28), Vector2(56, 56)), false, Color(1, 1, 1, 0.9))
+	else:
+		var c := Color(1, 1, 1, 0.9)
+		draw_line(m + Vector2(-14, 0), m + Vector2(-5, 0), c, 2.0)
+		draw_line(m + Vector2(5, 0), m + Vector2(14, 0), c, 2.0)
+		draw_line(m + Vector2(0, -14), m + Vector2(0, -5), c, 2.0)
+		draw_line(m + Vector2(0, 5), m + Vector2(0, 14), c, 2.0)
 	if _hit_a > 0.01 and _hit_tex != null:
-		draw_texture_rect(_hit_tex, Rect2(m - Vector2(44, 44), Vector2(88, 88)), false, Color(1, 1, 1, _hit_a))
+		draw_texture_rect(_hit_tex, Rect2(m - Vector2(40, 40), Vector2(80, 80)), false, Color(1, 1, 1, _hit_a))

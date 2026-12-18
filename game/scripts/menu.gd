@@ -1,7 +1,8 @@
 extends "res://scripts/screen.gd"
 ## Main menu: buttons in a right-hand column, live events (or the big logo) on the left.
 
-const MAX_TILES := 4
+const MAX_TILES := 12
+const CarouselScript = preload("res://scripts/event_carousel.gd")
 
 var _left: Control
 var _events: Array = []
@@ -144,32 +145,28 @@ func _build_left(vp: Vector2) -> void:
 	_left.add_child(small)
 	fade_in(small, 0.1)
 
-	var count := mini(_events.size(), MAX_TILES)
-	var cols := 1 if count == 1 else 2
-	var gap := 18.0
 	var right_w := clampf(vp.x * 0.26, 340.0, 420.0)
-	# use the real safe-area margins (phones with notches / gesture bars have bigger side insets than
-	# the old fixed 64 px, which made the tiles run underneath the button column)
+	# real safe-area margins (notches / gesture bars) so the cards never run under the button column
 	var m := UI.safe_margins(get_viewport())
 	var avail_w := vp.x - float(m.x + m.z) - right_w - 28.0 - 10.0 - 8.0
-	var rows := int(ceil(float(count) / float(cols)))
-	var avail_h := vp.y - float(m.y + m.w) - small.size.y - 36.0
-	var tile_w := (avail_w - gap * float(cols - 1)) / float(cols)
-	var tile_h := minf(tile_w / 2.2, (avail_h - gap * float(rows - 1)) / float(rows))
-
-	var grid := GridContainer.new()
-	grid.columns = cols
-	grid.add_theme_constant_override("h_separation", int(gap))
-	grid.add_theme_constant_override("v_separation", int(gap))
-	grid.anchor_right = 1.0
-	grid.anchor_bottom = 1.0
-	grid.offset_top = small.size.y + 22.0
-	grid.offset_right = -10.0
-	_left.add_child(grid)
-	for i in count:
-		var tile := _make_tile(_events[i], tile_w, tile_h, i)
-		grid.add_child(tile)
-		fade_in(tile, 0.15 + 0.08 * i)
+	var top := small.size.y + 14.0
+	var avail_h := vp.y - float(m.y + m.w) - top - 8.0
+	# centre card: about 45% of the free height; the two neighbours peek in above and below it
+	var th := clampf(avail_h * 0.45, 150.0, 290.0)
+	var tw := minf(avail_w * 0.97, th * 2.7)
+	var tiles: Array = []
+	for i in mini(_events.size(), MAX_TILES):
+		tiles.append(_make_tile(_events[i], tw, th, i, false))
+	var car: Control = CarouselScript.new()
+	car.anchor_right = 1.0
+	car.anchor_bottom = 1.0
+	car.offset_top = top
+	car.offset_right = -10.0
+	_left.add_child(car)
+	car.setup(tiles, tw, th, 12.0)
+	car.activated.connect(func(i: int): _open_event(str(_events[i]["id"])))
+	car.focused.connect(func(_i: int): Audio.play("ui_click", -8.0))
+	fade_in(car, 0.15)
 
 	_timer = Timer.new()
 	_timer.wait_time = 1.0
@@ -178,7 +175,7 @@ func _build_left(vp: Vector2) -> void:
 	_left.add_child(_timer)
 
 
-func _make_tile(ev: Dictionary, w: float, h: float, idx: int) -> Control:
+func _make_tile(ev: Dictionary, w: float, h: float, idx: int, own_button := true) -> Control:
 	var radius := 22.0
 	var tile := Control.new()
 	tile.custom_minimum_size = Vector2(w, h)
@@ -251,6 +248,9 @@ func _make_tile(ev: Dictionary, w: float, h: float, idx: int) -> Control:
 	info.add_child(foot)
 	_cd_labels.append({"label": cd, "ev": ev})
 
+	if not own_button:
+		UI.target(tile, "event_card" if idx == 0 else "event_card_%d" % idx)
+		return tile      # the carousel handles taps and swipes itself
 	var hit := Button.new()
 	hit.flat = true
 	hit.focus_mode = Control.FOCUS_NONE

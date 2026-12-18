@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.25
+* **New gameplay HUD** (circuit style): move pad, SHOOT / JUMP / RELOAD / GRENADE buttons, weapon swap, health + armor, weapon panel with ammo,
+  utility shop (buy grenades / health packs). Smaller than the HTML design so the 3D view stays clear; all sizes are constants (`PAD_MULT`, `BTN_MULT`, ...).
+* Menu: live events are now a **vertical snap carousel** - the centred card is big and opaque, the cards above/below are smaller and faded.
+* Weapons have ammo, fire rate, reload and a damage multiplier; grenades hurt enemies in 6 m. Armor absorbs damage before health.
+* Emulator test flow: new HUD tap positions + a carousel swipe step. Version 0.0.25 (codes 251/252/253).
+Details: [CHANGES_0.0.25](CHANGES_0.0.25.md)
+
 ## 0.0.24
 * Sentry enemy (fast, 240 HP, laser telegraph) in the kit levels; rifle damages enemies; player body with `take_damage()`.
 * Combat bot (`SEREN_BOT=2`) and a CI step that runs it. Credit for the Sentry (CC-BY 3.0). Version codes 241/242/243.

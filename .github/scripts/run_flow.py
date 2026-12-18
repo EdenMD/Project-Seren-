@@ -88,6 +88,23 @@ def game_scale(w, h):
     return min(w / 1280.0, h / 720.0)
 
 
+def hud_layout(w, h):
+    """Screen positions (px) of the circuit HUD controls. Mirrors circuit/game_hud.gd layout() with the default
+    safe margins (16 / 12 viewport units). Returns (pad_center, pad_size, shoot, jump)."""
+    import math
+    s = game_scale(w, h)
+    W, H = w / s, h / s                      # viewport units (the game uses 'expand' stretching)
+    ml, mr, mb = 16.0, 16.0, 12.0
+    psize = min(H * 0.76, W * 0.4) * 0.60
+    pc = (max(psize * 0.58, ml + psize * 0.5), H - max(psize * 0.58, mb + psize * 0.5))
+    rs = max(30.0, H * 0.12 * 0.62)
+    sc = (W - max(mr + rs * 1.15, rs * 1.6), H - max(mb + rs * 1.15, rs * 1.5))
+    a = math.radians(100.0)
+    jump = (sc[0] + math.cos(a) * rs * 3.1, sc[1] - math.sin(a) * rs * 3.1)
+    px = lambda p: (int(p[0] * s), int(p[1] * s))
+    return px(pc), psize * s, px(sc), px(jump)
+
+
 def gesture(swipe_args, secs, shot_spec):
     p = adb_bg("shell", "input", "swipe", *[str(a) for a in swipe_args], str(int(secs * 1000)))
     note = ""
@@ -171,18 +188,18 @@ def run_command(tokens, shot_spec):
         w, h = screen_size()
         s = game_scale(w, h)
         dx, dy = DIRS[args[0].lower()]
-        sx, sy = int(200 * s), int(h - 190 * s)
-        ex, ey = int(sx + dx * 100 * s), int(sy + dy * 100 * s)
+        (sx, sy), psz, _shoot, _jump = hud_layout(w, h)
+        ex, ey = int(sx + dx * 0.40 * psz), int(sy + dy * 0.40 * psz)
         return True, gesture([sx, sy, ex, ey], float(args[1]), shot_spec).strip()
     if cmd == "jump":
         w, h = screen_size()
         s = game_scale(w, h)
-        jx, jy = int(w - 170 * s), int(h - 170 * s)
+        _pad, _psz, _shoot, (jx, jy) = hud_layout(w, h)
         return True, gesture([jx, jy, jx, jy], float(args[0]), shot_spec).strip()
     if cmd == "fire":
         w, h = screen_size()
         s = game_scale(w, h)
-        fx, fy = int(w - 170 * s), int(h - 380 * s)
+        _pad, _psz, (fx, fy), _jump = hud_layout(w, h)
         return True, gesture([fx, fy, fx, fy], float(args[0]), shot_spec).strip()
     if cmd == "look":
         # drag a finger on the right half of the screen (FPS camera look)

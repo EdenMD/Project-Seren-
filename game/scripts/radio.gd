@@ -18,7 +18,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var vp := get_viewport_rect().size
-	var w := minf(vp.x * 0.56, 860.0)
+	var w := minf(vp.x * 0.40, 760.0)
 	_panel = PanelContainer.new()
 	if UI.tex("ui/ui_radio_frame.webp") != null:
 		_panel.add_theme_stylebox_override("panel", UI.nine("ui/ui_radio_frame.webp", 70, 50, 54, 22))

@@ -28,7 +28,7 @@ a short button squashed those lines through the label. `UI._button_tex()` now sc
 | Screen | Script | Notes |
 |---|---|---|
 | Splash | `splash.gd` | studio logo, game logo, loading bar, then menu |
-| Main menu | `menu.gd` | event tiles (2 x 2 grid, width computed from the real safe margins), START/CONTINUE, CHAPTERS, STORE, SETTINGS, NEW GAME, version text, credits + shards |
+| Main menu | `menu.gd`, `event_carousel.gd` | live events as a vertical snap carousel (centre card big, neighbours small + faded), START/CONTINUE, CHAPTERS, STORE, SETTINGS, NEW GAME, version text, credits + shards |
 | Chapters | `chapters.gd` | swipeable cards, donut progress, lock icons, download button for pack chapters |
 | Briefing | `briefing.gd` | banner, synopsis, Elias message, event list with check/lock/arrow icons, donut, PLAY |
 | Loading | `loading.gd` | random background, tip, bar (1.8 s minimum) |
@@ -42,10 +42,10 @@ a short button squashed those lines through the label. `UI._button_tex()` now sc
 Screen base class: `scripts/screen.gd` sets a cover-scaled background, safe-area margins and a column; screens override `build()`.
 `make_top_bar(title, show_back, show_chips)` creates the back button, title and currency chips.
 
-## Gameplay HUD (`hud.gd`)
-Move stick (left, radius 110), look by dragging the right side, JUMP and FIRE buttons (radius 80) on the right edge, crosshair,
-pause button top-right, health bar (`hud_health_frame/fill`), objective text, FPS text, hit marker, damage vignette, muzzle flash.
-`jump_tapped` / `fire_tapped` are latched on press so a tap is never missed at low frame rates.
+## Gameplay HUD (`hud.gd` + `circuit/`) - since 0.0.25
+Circuit-style HUD, details in [CHANGES_0.0.25](CHANGES_0.0.25.md). Pad bottom-left, SHOOT / JUMP / GRENADE / RELOAD bottom-right, health + armor top-left,
+weapon panel + swap + utility + PAUSE top-right, look by dragging the right side, crosshair / hit marker / damage vignette from `hud.gd`.
+Sizes: constants at the top of `circuit/game_hud.gd`. `jump_tapped` is latched on press so a tap is never missed at low frame rates.
 The radio banner (top centre) shows the speaker badge + typed text and queues messages: `radio.say("elias", "text", hold_seconds)`.
 
 ## Layout rules learned the hard way

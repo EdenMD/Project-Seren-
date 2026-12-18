@@ -45,7 +45,6 @@ var flash: MeshInstance3D
 var flash_sprite: Sprite3D = null
 var _flash_tex: Array = []
 var _hole_tex: Array = []
-var _hp_fill: TextureProgressBar = null
 var health := 100.0
 var fps_label: Label
 var obj_label: Label
@@ -439,67 +438,37 @@ func _build_ui() -> void:
 	hud = preload("res://hud.gd").new()
 	layer.add_child(hud)
 
-	obj_label = UI.label("", 26, UI.TEXT, true)
-	obj_label.position = Vector2(28, 20)
+	obj_label = UI.label("", 24, UI.TEXT, true)
 	obj_label.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
 	obj_label.add_theme_constant_override("outline_size", 8)
 	layer.add_child(obj_label)
 
 	fps_label = UI.label("", 20, Color(1, 1, 0.5), true)
 	fps_label.visible = bool(Game.settings.get("fps_counter", true))
-	fps_label.position = Vector2(28, 58)
 	fps_label.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
 	fps_label.add_theme_constant_override("outline_size", 6)
 	layer.add_child(fps_label)
 
-	var pause_btn := UI.icon_button("icon_pause", 84)
-	pause_btn.anchor_left = 1.0
-	pause_btn.anchor_right = 1.0
-	pause_btn.offset_left = -108
-	pause_btn.offset_right = -24
-	pause_btn.offset_top = 16
-	pause_btn.offset_bottom = 100
-	pause_btn.pressed.connect(_toggle_pause)
-	layer.add_child(pause_btn)
-	UI.target(pause_btn, "btn_pause")
-
-	var hf := UI.tex("hud/hud_health_frame.webp")
-	var hl := UI.tex("hud/hud_health_fill.webp")
-	if hf != null and hl != null:
-		var hp := Control.new()
-		hp.position = Vector2(24, 96)
-		hp.scale = Vector2(0.62, 0.62)
-		hp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hp_fill = TextureProgressBar.new()
-		_hp_fill.texture_progress = hl
-		_hp_fill.min_value = 0.0
-		_hp_fill.max_value = 100.0
-		_hp_fill.step = 0.1
-		_hp_fill.value = health
-		_hp_fill.position = Vector2(16, 16)
-		_hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hp.add_child(_hp_fill)
-		var frame := TextureRect.new()
-		frame.texture = hf
-		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hp.add_child(frame)
-		layer.add_child(hp)
+	hud.pause_requested.connect(_toggle_pause)
+	hud.shot_fired.connect(_on_hud_shot)
+	hud.grenade_thrown.connect(_on_grenade)
+	hud.weapon_switched.connect(func(w): print("SEREN: weapon %s" % w["k"]))
+	hud.stack = [obj_label, fps_label]
 
 	radio = RadioScript.new()
 	layer.add_child(radio)
 
 
 func take_damage(amount: float) -> void:
-	health = maxf(0.0, health - amount)
-	if _hp_fill != null:
-		_hp_fill.value = health
+	hud.take_damage(amount)           # armor absorbs first, then health
+	health = hud.vitals.hp
 	hud.damage_flash()
 	Audio.play("ui_error", -6.0)
 	print("SEREN: hp %d" % int(health))
 	if health <= 0.0:
-		health = 100.0
-		if _hp_fill != null:
-			_hp_fill.value = health
+		hud.vitals.armor = hud.vitals.armor_max
+		hud.heal(hud.vitals.hp_max)
+		health = hud.vitals.hp
 		player.position = _spawn_pos
 		player.velocity = Vector3.ZERO
 
@@ -654,8 +623,28 @@ func _apply_look(d: Vector2) -> void:
 	head.rotation_degrees.x = _pitch
 
 
-func _fire() -> void:
-	if _fire_cd > 0.0:
+func _on_hud_shot(w: Dictionary) -> void:
+	_fire(float(w.get("dmg", 1.0)), true)      # the HUD already handled ammo and fire rate
+
+
+func _on_grenade(_left: int) -> void:
+	# Lob point = where the crosshair hits (max 22 m); after 1.2 s it hurts every enemy within 6 m.
+	Audio.play("whoosh", -2.0)
+	var from := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from + (-cam.global_transform.basis.z) * 22.0)
+	q.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	var at: Vector3 = hit.position if not hit.is_empty() else from + (-cam.global_transform.basis.z) * 22.0
+	get_tree().create_timer(1.2).timeout.connect(func():
+		Audio.play("shoot", 2.0)
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if is_instance_valid(e) and e is Node3D and e.has_method("hurt") and e.global_position.distance_to(at) < 6.0:
+				e.hurt(PLAYER_DAMAGE * 4.0, e.global_position + Vector3(0, 1.0, 0))
+		print("SEREN: grenade boom"))
+
+
+func _fire(dmg_mult := 1.0, force := false) -> void:
+	if _fire_cd > 0.0 and not force:
 		return
 	_fire_cd = 0.18
 	_did_fire = true
@@ -689,7 +678,7 @@ func _fire() -> void:
 		if collider != null and not collider.has_meta("ground"):
 			hud.show_hitmarker()
 		if collider != null and collider.has_method("hurt"):
-			collider.hurt(PLAYER_DAMAGE, hit.position)      # enemy: no bullet hole, just the hit effects
+			collider.hurt(PLAYER_DAMAGE * dmg_mult, hit.position)      # enemy: no bullet hole, just the hit effects
 			return
 		if not _hole_tex.is_empty():
 			var hole := Sprite3D.new()
@@ -726,9 +715,8 @@ func _physics_process(delta: float) -> void:
 		_apply_look(look)
 
 	var want_jump: bool = hud.jump_held or hud.jump_tapped or Input.is_key_pressed(KEY_SPACE)
-	var want_fire: bool = hud.fire_held or hud.fire_tapped or Input.is_key_pressed(KEY_F)
+	var want_fire: bool = Input.is_key_pressed(KEY_F)       # keyboard only; the on-screen button goes through hud.shot_fired
 	hud.jump_tapped = false
-	hud.fire_tapped = false
 
 	var input := _get_move_input()
 	var dir: Vector3 = player.global_transform.basis * Vector3(input.x, 0.0, input.y)
