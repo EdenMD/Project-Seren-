@@ -1,6 +1,7 @@
 # 09 - Testing
 
 Three layers: (1) emulator UI flow, (2) the walk bot, (3) the combat bot. All read the game's `SEREN:` log lines.
+Quick local checks without a phone (Godot headless, Xvfb screenshots, simulated touches): [17](17_DEV_VERIFICATION_RECIPES.md).
 
 ## 1. Emulator flow (`tests/flow.txt`, `.github/scripts/run_flow.py`)
 One command per line; `#` comments; `section <title>` starts a report group. The same file runs on all four emulators.
@@ -11,7 +12,7 @@ Important behaviour: `wait_log` only reads log lines **after the most recent mar
 for something that happens after the tap, not before it. A slow emulator needs generous waits after switching tabs (target
 positions are logged about 0.7 s after a page appears).
 
-Sections today: splash, chapters + Back button, store, live event, settings (all tabs, toggles), briefing and story scenes
+Sections today: splash, chapters + Back button, store, live event (**swipes the 3D carousel up and back**, screenshots `menu_carousel_next/back`), settings (all tabs, toggles, **INTERFACE page + HUD editor: drag SHOOT, RESET ALL, DONE**), briefing and story scenes
 (tap through, skip dialog), gameplay walk (radio, pause/resume, objectives, fire, jump), the attack story and event complete,
 back to the menu with progress. It checks there is **no** `SCRIPT ERROR`, `Parse Error` or `Program linking failed` in the log.
 Output per emulator: `device.txt`, `install.log`, `report.md` (PASS/FAIL per step), `logcat.txt`, screenshots.
@@ -52,6 +53,9 @@ SEREN_BOT=2 SEREN_LEVEL=military_base godot --headless --path game res://main.ts
 ```
 Do not run `git clean` inside `game/` to remove generated `.import`/`.uid` files: it also deletes new untracked source files.
 Use `find game -not -path "game/.godot/*" ( -name "*.import" -o -name "*.uid" ) -type f -delete` instead.
+
+### HUD gestures depend on the HUD layout
+`run_flow.py: hud_layout()` computes where the pad, SHOOT and JUMP are for the **default** layout (it mirrors `GameHUD.layout()`; doc 13). Change the HUD formulas -> change `hud_layout()`.
 
 ## What the tests do not cover
 Real-phone performance, touch feel, the arm32/arm64 APKs installing, audio, the story flow beyond the first events on every device size,

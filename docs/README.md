@@ -18,7 +18,13 @@ Written from the real code of version **0.0.27**. Where something is unverified 
 | 10 | [TERMUX_AND_CIS_WORKFLOW](10_TERMUX_AND_CIS_WORKFLOW.md) | Pushing from the phone with `cis.js`, tagging a version, the exact commands |
 | 11 | [ASSETS_AND_CREDITS](11_ASSETS_AND_CREDITS.md) | Every asset family, where it comes from, licences, required credits |
 | 12 | [KNOWN_ISSUES_AND_ROADMAP](12_KNOWN_ISSUES_AND_ROADMAP.md) | What is broken, unverified or not built, and what comes next |
-| - | [CHANGELOG](CHANGELOG.md) | Version history 0.0.22 to 0.0.27 |
+| 13 | [GAMEPLAY_HUD](13_GAMEPLAY_HUD.md) | The circuit HUD: controls, layout maths, touch handling, weapons, grenades, shop, health/armor, constants |
+| 14 | [MAIN_MENU_AND_EVENT_CAROUSEL](14_MAIN_MENU_AND_EVENT_CAROUSEL.md) | The new menu, the 3D tilted looping event carousel, the perspective shader, countdown |
+| 15 | [PLAYER_CUSTOMIZATION](15_PLAYER_CUSTOMIZATION.md) | HUD editor, button colour, sizes, saved data format, the health/armor (rank + assets) hook |
+| 16 | [ART_PIPELINE_NEW_ASSETS](16_ART_PIPELINE_NEW_ASSETS.md) | Menu background and neon icons: prompts, specs, cutting recipe, how to add more |
+| 17 | [DEV_VERIFICATION_RECIPES](17_DEV_VERIFICATION_RECIPES.md) | Check changes without a phone: headless Godot, bots, Xvfb screenshots, simulated touches, zip delivery, pitfalls |
+| 18 | [DEVELOPMENT_LOG_0.0.25-0.0.27](18_DEVELOPMENT_LOG_0.0.25-0.0.27.md) | What was asked, decided, built and fixed in these three versions |
+| - | [CHANGELOG](CHANGELOG.md) | Version history 0.0.22 to 0.0.28 (per-version notes: CHANGES_0.0.xx) |
 
 Older single-topic notes that are still valid: [CONTENT_HOSTING](CONTENT_HOSTING.md) (hosting events and chapter packs),
 [INSTALL_TROUBLESHOOTING](INSTALL_TROUBLESHOOTING.md) ("App not installed" on a phone).
@@ -38,4 +44,7 @@ each a chain of tap-through story pictures and first-person levels guided by Eli
 | Lab Kit (3 chains) and Military Base Kit | built, collision-tested, **not yet placed in the story**; playable from Settings -> About -> LEVEL TEST |
 | Enemies | Sentry in the kit levels; Drone exists only as a separate preview project |
 | Levels 5-10 story and play | not built |
+| Gameplay HUD (circuit style, 4 weapons, grenades, armor) | built, desktop-verified, **not yet phone-tested** (docs 13, 12) |
+| Main menu + 3D looping event carousel | built, desktop-verified (doc 14) |
+| Player customisation: HUD editor, colour, sizes, card size | built (doc 15); health / armor from rank + assets: hook ready, system not built |
 | Store purchases, live-event missions, leaderboards | placeholders |

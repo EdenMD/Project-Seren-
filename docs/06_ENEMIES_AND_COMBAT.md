@@ -4,8 +4,9 @@
 | | |
 |---|---|
 | Body | `scripts/player_body.gd` (a `CharacterBody3D`): `take_damage(amount)` emits `damaged`; `aim_point()` = chest height (enemies aim here) |
-| Health | 100, shown by the HUD bar; each hit flashes the red damage vignette; at 0 HP the player is put back at the level start with full health (no death screen yet) |
-| Weapon | hitscan from the screen centre, one shot per 0.18 s, **20 damage** (`PLAYER_DAMAGE` in `main.gd`) |
+| Health + armor | 100 health and 100 armor (`Game.player_stats()`, later decided by rank + assets - doc 15). **Armor absorbs damage first** and regenerates (14/s after a short delay); each hit flashes the red damage vignette; at 0 HP the player is put back at the level start with full health and armor (no death screen yet). Bars: [13](13_GAMEPLAY_HUD.md) |
+| Weapons | four weapons with ammo, fire rate and reload, owned by the HUD (table in doc 13). Hitscan from the screen centre, damage = `PLAYER_DAMAGE` (**20**) x the weapon's multiplier (rifle 1.0, SMG 0.7, shotgun 2.5, pistol 1.2). Keyboard `F` fires with the old 0.18 s limit |
+| Grenade | lands where the crosshair points (max 22 m), explodes after 1.2 s: 80 damage to every enemy within 6 m |
 | Hit feedback | any non-ground hit shows the hit marker; enemies also flash white and show a floating damage number + sparks; other surfaces get a bullet-hole decal |
 | Gun model | a plain dark block (placeholder) with muzzle flash art from `art/hud/` |
 Player collision layer is 1 (with the world). Enemies are on layer 2 and collide only with layer 1, so they walk through each other.
@@ -75,5 +76,5 @@ It uses the same `enemy_base.gd` contract. It is **not** in the game. To add it:
 spawn it next to the Sentries.
 
 ## Not built yet
-Pathfinding around cover (only a detour when blocked), enemy sounds, enemies on the practice level, boss fights, ammo and weapon
-variety, player death screen, kills unlocking doors/exits, loot and score for events.
+Pathfinding around cover (only a detour when blocked), enemy sounds, enemies on the practice level, boss fights, ammo pickups on the map,
+player death screen, kills unlocking doors/exits, loot and score for events.

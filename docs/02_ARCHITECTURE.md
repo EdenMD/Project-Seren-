@@ -12,7 +12,8 @@
 ### Game (state + saving)
 * Saved to `user://save.json`: `completed` (list of event ids), `credits`, `shards`, `chapter`, `event_best`.
   Settings are in `user://settings.cfg` (music, sfx, voice, look, subtitles, quality, language, invert_y, vibration,
-  fps_counter, fps_cap).
+  fps_counter, fps_cap, **card_size, hud_color, hud_layout** - the last three are the player's interface choices, doc 15).
+* `Game.player_stats()` returns the player's `hp_max` / `armor_max` (fixed 100 / 100 today; later from rank + assets).
 * Saves happen when an event completes (`Game.complete_event`) and from the pause menu ("Save progress").
 * Chapter progress = sum of the weights of completed events / sum of all weights (`chapters_data.gd: progress()`).
   `Game.next_event(chapter)` returns the first event not yet completed - this is what CONTINUE plays.

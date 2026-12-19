@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.28
+* **Documentation only** - the game code is unchanged (the app still reports 0.0.27).
+* New docs: [13 Gameplay HUD](13_GAMEPLAY_HUD.md), [14 Main menu + event carousel](14_MAIN_MENU_AND_EVENT_CAROUSEL.md), [15 Player customisation](15_PLAYER_CUSTOMIZATION.md), [16 Art pipeline](16_ART_PIPELINE_NEW_ASSETS.md), [17 Developer recipes](17_DEV_VERIFICATION_RECIPES.md), [18 Development log](18_DEVELOPMENT_LOG_0.0.25-0.0.27.md).
+* Updated: README (index + status), 02 architecture (new settings keys, `player_stats`), 06 combat (weapons, armor, grenade), 07 UI (pointers), 09 testing, 12 known issues + roadmap.
+
 ## 0.0.27
 * **Player-made HUD** (Settings > INTERFACE): CUSTOMIZE HUD LAYOUT opens an editor on the real HUD - drag any control (move pad, SHOOT, JUMP, GRENADE, RELOAD, SHOP) to move it, pick it and use the slider to resize it. Layout is saved per player and works on every screen shape (positions are stored as fractions of the screen).
 * **HUD button color**: 8 presets + a free hue slider (Settings > INTERFACE and in the editor). Only the move pad and buttons are recolored.

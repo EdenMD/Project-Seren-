@@ -48,6 +48,8 @@ weapon panel + swap + utility + PAUSE top-right, look by dragging the right side
 Sizes: constants at the top of `circuit/game_hud.gd`. `jump_tapped` is latched on press so a tap is never missed at low frame rates.
 The radio banner (top centre) shows the speaker badge + typed text and queues messages: `radio.say("elias", "text", hold_seconds)`.
 
+> Detailed docs: gameplay HUD [13](13_GAMEPLAY_HUD.md), main menu + event carousel [14](14_MAIN_MENU_AND_EVENT_CAROUSEL.md), player customisation [15](15_PLAYER_CUSTOMIZATION.md).
+
 ## Player-made HUD (since 0.0.27)
 Settings > INTERFACE: HUD editor (move + resize every control), HUD button color, event card size, look speed. See [CHANGES_0.0.27](CHANGES_0.0.27.md).
 
