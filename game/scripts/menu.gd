@@ -1,36 +1,39 @@
 extends "res://scripts/screen.gd"
-## Main menu: buttons in a right-hand column, live events (or the big logo) on the left.
+## Main menu: live events as a 3D-tilted vertical carousel on the left, a glass panel with START / CHAPTERS /
+## STORE / SETTINGS on the right, currency pills top-right, cinematic cyborg artwork behind it all.
 
 const MAX_TILES := 12
+const TAGLINE := "TACTICAL RPG"
+const CARD_SCALE := 1.35      # event card size factor (1.0 = the first 0.0.26 draft)
 const CarouselScript = preload("res://scripts/event_carousel.gd")
+const EventCardScript = preload("res://scripts/event_card.gd")
 
 var _left: Control
 var _events: Array = []
-var _cd_labels: Array = []      # [{label, ev}]
-var _timer: Timer
 
 
 func _init() -> void:
 	screen_name = "menu"
-	bg_path = "menu/bg_menu_v2.webp"
-	bg_dim = 0.06
+	bg_path = "menu/bg_menu_v3.webp"
+	bg_dim = 0.04
 
 
 func build() -> void:
 	var vp := get_viewport_rect().size
-	var right_w := clampf(vp.x * 0.26, 340.0, 420.0)
+	var right_w := clampf(vp.x * 0.25, 330.0, 400.0)
 
-	# readability gradient behind the button column
-	var grad := TextureRect.new()
-	grad.texture = UI.gradient_h(0.0, 0.93)
-	grad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	grad.stretch_mode = TextureRect.STRETCH_SCALE
-	grad.anchor_left = 0.58
-	grad.anchor_right = 1.0
-	grad.anchor_bottom = 1.0
-	grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(grad)
-	move_child(grad, margin.get_index())
+	# readability gradients: darker toward both screen edges, the artwork stays clear in the middle
+	for g in [[0.0, 0.5, 0.64, 0.0], [0.62, 1.0, 0.0, 0.62]]:
+		var grad := TextureRect.new()
+		grad.texture = UI.gradient_h(g[2], g[3])
+		grad.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		grad.stretch_mode = TextureRect.STRETCH_SCALE
+		grad.anchor_left = g[0]
+		grad.anchor_right = g[1]
+		grad.anchor_bottom = 1.0
+		grad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(grad)
+		move_child(grad, margin.get_index())
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 28)
@@ -47,59 +50,147 @@ func build() -> void:
 	right.add_theme_constant_override("separation", 12)
 	row.add_child(right)
 
-	# currency chips (top right)
+	# currency pills (top right) with "+" shortcuts to the store
 	var chips := HBoxContainer.new()
 	chips.alignment = BoxContainer.ALIGNMENT_END
 	chips.add_theme_constant_override("separation", 10)
-	chips.add_child(UI.chip("icon_currency_credits", Game.credits))
-	chips.add_child(UI.chip("icon_currency_shards", Game.shards))
+	chips.add_child(_chip("icon_currency_credits", Game.credits))
+	chips.add_child(_chip("icon_currency_shards", Game.shards))
 	right.add_child(chips)
-	right.add_child(UI.spacer(false, true))
 
-	# buttons
+	# glass panel
+	var panel := PanelContainer.new()
+	var ps := UI.flat(Color(0.04, 0.09, 0.14, 0.58), Color(0.78, 0.92, 1.0, 0.24), 22, 2, 0.0)
+	ps.content_margin_left = 16
+	ps.content_margin_right = 16
+	ps.content_margin_top = 16
+	ps.content_margin_bottom = 12
+	ps.shadow_color = Color(0, 0, 0, 0.35)
+	ps.shadow_size = 18
+	panel.add_theme_stylebox_override("panel", ps)
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(panel)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	panel.add_child(col)
+
 	var has := Game.has_progress()
-	var primary := UI.button("CONTINUE" if has else "START", "primary", 36, 86)
+	var primary := UI.button("CONTINUE" if has else "START", "primary", 38, 82)
 	primary.pressed.connect(_on_primary)
-	right.add_child(primary)
+	col.add_child(primary)
 	UI.target(primary, "btn_primary")
-	var sub := UI.label("", 21, UI.CYAN, false)
-	var pct := int(round(Game.chapter_progress(Game.selected_chapter) * 100.0))
-	sub.text = ("Chapter 1  -  %d%% complete" % pct) if has else "Chapter 1  -  The First War"
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	right.add_child(sub)
-	var b_ch := UI.button("CHAPTERS", "secondary", 30, 66)
-	var b_st := UI.button("STORE", "secondary", 30, 66)
-	var b_se := UI.button("SETTINGS", "secondary", 30, 66)
-	right.add_child(b_ch)
-	right.add_child(b_st)
-	right.add_child(b_se)
-	b_ch.pressed.connect(func(): Nav.go("res://scenes/chapters.tscn"))
-	b_st.pressed.connect(func(): Nav.go("res://scenes/store.tscn"))
-	b_se.pressed.connect(func(): Nav.go("res://scenes/settings.tscn"))
-	UI.target(b_ch, "btn_chapters")
-	UI.target(b_st, "btn_store")
-	UI.target(b_se, "btn_settings")
-	var i := 0
-	for n in [primary, sub, b_ch, b_st, b_se]:
-		fade_in(n, 0.2 + 0.07 * i)
-		i += 1
+
+	# chapter card: title, progress bar, hint
+	var info := PanelContainer.new()
+	var inf := UI.flat(Color(0.02, 0.06, 0.1, 0.55), Color(0.78, 0.92, 1.0, 0.14), 14, 1, 0.0)
+	inf.content_margin_left = 14
+	inf.content_margin_right = 14
+	inf.content_margin_top = 10
+	inf.content_margin_bottom = 8
+	info.add_theme_stylebox_override("panel", inf)
+	var iv := VBoxContainer.new()
+	iv.add_theme_constant_override("separation", 6)
+	info.add_child(iv)
+	var ctitle := UI.label("CHAPTER 1: THE FIRST WAR", 19, UI.TEXT, true)
+	ctitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	iv.add_child(ctitle)
+	var pct := int(round(Game.chapter_progress(Game.selected_chapter) * 100.0)) if has else 0
+	var prow := HBoxContainer.new()
+	prow.add_theme_constant_override("separation", 10)
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = 100.0
+	bar.value = float(pct)
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", UI.flat(Color(1, 1, 1, 0.12), Color(0, 0, 0, 0), 5, 0, 0.0))
+	bar.add_theme_stylebox_override("fill", UI.flat(UI.CYAN, Color(0, 0, 0, 0), 5, 0, 0.35))
+	prow.add_child(bar)
+	prow.add_child(UI.label("%d%% COMPLETE" % pct, 15, UI.CYAN, true))
+	iv.add_child(prow)
+	var hint := UI.label("CONTINUE FROM LAST SAVE" if has else "BEGIN YOUR STORY", 14, UI.DIM, false)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	iv.add_child(hint)
+	col.add_child(info)
+
+	var b_ch := _nav_button("CHAPTERS", "icon_network_neon", "res://scenes/chapters.tscn", "btn_chapters")
+	var b_st := _nav_button("STORE", "icon_store_neon", "res://scenes/store.tscn", "btn_store")
+	var b_se := _nav_button("SETTINGS", "icon_cog_neon", "res://scenes/settings.tscn", "btn_settings")
+	col.add_child(b_ch)
+	col.add_child(b_st)
+	col.add_child(b_se)
+	col.add_child(UI.spacer(false, true))
 
 	var bottom := HBoxContainer.new()
-	bottom.custom_minimum_size = Vector2(0, 52)
-	var newg := UI.button("NEW GAME", "ghost", 22, 48)
-	newg.custom_minimum_size = Vector2(170, 48)
+	bottom.custom_minimum_size = Vector2(0, 46)
+	var newg := UI.button("", "ghost", 18, 44)
+	for st in ["normal", "hover", "pressed", "hover_pressed"]:
+		newg.add_theme_stylebox_override(st, UI.flat(Color(1, 1, 1, 0.06), Color(0.78, 0.92, 1.0, 0.38), 12, 2, 0.0))
+	newg.custom_minimum_size = Vector2(156, 44)
+	var nrow := HBoxContainer.new()
+	nrow.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	nrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	nrow.add_theme_constant_override("separation", 8)
+	nrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nrow.add_child(UI.icon_rect("icon_refresh_neon", 22))
+	var nlbl := UI.label("NEW GAME", 18, UI.TEXT, true)
+	nlbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nrow.add_child(nlbl)
+	newg.add_child(nrow)
 	newg.pressed.connect(_on_new_game)
 	UI.target(newg, "btn_newgame")
 	bottom.add_child(newg)
 	bottom.add_child(UI.spacer())
-	var ver := UI.label("v%s" % Game.VERSION, 20, UI.DIM, false)
+	var ver := UI.label("v%s" % Game.VERSION, 18, UI.DIM, false)
 	ver.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(ver)
-	right.add_child(bottom)
+	col.add_child(bottom)
+
+	var i := 0
+	for n in [chips, panel]:
+		fade_in(n, 0.1 + 0.1 * i)
+		i += 1
 
 	_events = Content.active_events()
 	_build_left(vp)
 	Content.manifest_changed.connect(_on_content_changed)
+
+
+func _chip(icon: String, amount: int) -> Control:
+	var c := UI.chip(icon, amount)
+	(c.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_right = 8
+	var plus := Button.new()
+	plus.text = "+"
+	plus.focus_mode = Control.FOCUS_NONE
+	plus.custom_minimum_size = Vector2(36, 36)
+	plus.add_theme_font_size_override("font_size", 26)
+	plus.add_theme_color_override("font_color", UI.AMBER)
+	plus.add_theme_color_override("font_hover_color", Color.WHITE)
+	var f := UI.font(UI.FONT_BOLD)
+	if f != null:
+		plus.add_theme_font_override("font", f)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		plus.add_theme_stylebox_override(st, UI.flat(Color(UI.AMBER.r, UI.AMBER.g, UI.AMBER.b, 0.18), Color(UI.AMBER.r, UI.AMBER.g, UI.AMBER.b, 0.85), 9, 2, 0.0))
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	UI.wire(plus)
+	plus.pressed.connect(func(): Nav.go("res://scenes/store.tscn"))
+	c.get_child(0).add_child(plus)
+	return c
+
+
+func _nav_button(text: String, icon: String, scene: String, tname: String) -> Button:
+	var b := UI.button(text, "secondary", 27, 62)
+	b.icon = UI.tex("icon/%s.webp" % icon)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_constant_override("icon_max_width", 30)
+	b.add_theme_constant_override("h_separation", 18)
+	b.pressed.connect(func(): Nav.go(scene))
+	UI.target(b, tname)
+	return b
 
 
 # ------------------------------------------------------------------ left side
@@ -121,10 +212,6 @@ func _logo(width: float) -> TextureRect:
 func _build_left(vp: Vector2) -> void:
 	for c in _left.get_children():
 		c.queue_free()
-	_cd_labels.clear()
-	if _timer != null:
-		_timer.queue_free()
-		_timer = null
 	if _events.is_empty():
 		# no live event: the logo grows to fill the space
 		var w := minf(vp.x * 0.5, 780.0)
@@ -141,149 +228,35 @@ func _build_left(vp: Vector2) -> void:
 		fade_in(logo, 0.1)
 		return
 
-	var small := _logo(minf(vp.x * 0.19, 320.0))
+	var small := _logo(minf(vp.x * 0.19, 310.0))
 	_left.add_child(small)
 	fade_in(small, 0.1)
+	var tag := UI.label(" ".join(TAGLINE.split("")), 15, UI.CYAN, false)
+	tag.position = Vector2(small.size.x * 0.42, small.size.y - 2.0)
+	_left.add_child(tag)
+	fade_in(tag, 0.2)
 
-	var right_w := clampf(vp.x * 0.26, 340.0, 420.0)
-	# real safe-area margins (notches / gesture bars) so the cards never run under the button column
 	var m := UI.safe_margins(get_viewport())
-	var avail_w := vp.x - float(m.x + m.z) - right_w - 28.0 - 10.0 - 8.0
-	var top := small.size.y + 14.0
-	var avail_h := vp.y - float(m.y + m.w) - top - 8.0
-	# centre card: about 45% of the free height; the two neighbours peek in above and below it
-	var th := clampf(avail_h * 0.45, 150.0, 290.0)
-	var tw := minf(avail_w * 0.97, th * 2.7)
-	var tiles: Array = []
+	var top := small.size.y + 22.0
+	var avail_h := vp.y - float(m.y + m.w) - top - 4.0
+	# centre card ~40% of the free height; the tilted neighbours fill in above and below it
+	var th := clampf(avail_h * 0.40 * CARD_SCALE, 140.0, 360.0)
+	var tw := th * 1.8
+	var cards: Array = []
 	for i in mini(_events.size(), MAX_TILES):
-		tiles.append(_make_tile(_events[i], tw, th, i, false))
+		var c: Control = EventCardScript.new()
+		c.setup(_events[i], tw, th)
+		UI.target(c, "event_card" if i == 0 else "event_card_%d" % i)
+		cards.append(c)
 	var car: Control = CarouselScript.new()
-	car.anchor_right = 1.0
 	car.anchor_bottom = 1.0
 	car.offset_top = top
-	car.offset_right = -10.0
+	car.offset_right = tw + 44.0
 	_left.add_child(car)
-	car.setup(tiles, tw, th, 12.0)
+	car.setup(cards, tw, th, 12.0)
 	car.activated.connect(func(i: int): _open_event(str(_events[i]["id"])))
 	car.focused.connect(func(_i: int): Audio.play("ui_click", -8.0))
 	fade_in(car, 0.15)
-
-	_timer = Timer.new()
-	_timer.wait_time = 1.0
-	_timer.autostart = true
-	_timer.timeout.connect(_tick)
-	_left.add_child(_timer)
-
-
-func _make_tile(ev: Dictionary, w: float, h: float, idx: int, own_button := true) -> Control:
-	var radius := 22.0
-	var tile := Control.new()
-	tile.custom_minimum_size = Vector2(w, h)
-	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	var img := TextureRect.new()
-	img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	img.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	img.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	img.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.round_image(img, radius)
-	tile.add_child(img)
-	_set_image(img, str(ev.get("image", "")))
-
-	var shade := TextureRect.new()
-	shade.texture = UI.gradient_v(0.0, 0.92)
-	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UI.round_image(shade, radius)
-	tile.add_child(shade)
-
-	var border := Panel.new()
-	border.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(UI.CYAN.r, UI.CYAN.g, UI.CYAN.b, 0.75), int(radius), 3, 0.3))
-	border.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	border.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.add_child(border)
-
-	var tag := PanelContainer.new()
-	var ts := UI.flat(Color(UI.RED.r, UI.RED.g, UI.RED.b, 0.92), Color(0, 0, 0, 0), 9, 0, 0.0)
-	ts.content_margin_left = 12
-	ts.content_margin_right = 12
-	ts.content_margin_top = 3
-	ts.content_margin_bottom = 3
-	tag.add_theme_stylebox_override("panel", ts)
-	tag.position = Vector2(16, 14)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_child(UI.label("LIVE", 18, Color.WHITE, true))
-	tile.add_child(tag)
-
-	var tsize := int(clampf(h * 0.13, 22.0, 40.0))
-	var info := VBoxContainer.new()
-	info.anchor_top = 1.0
-	info.anchor_bottom = 1.0
-	info.anchor_right = 1.0
-	info.offset_left = 18
-	info.offset_right = -18
-	info.offset_top = -(h * 0.40)
-	info.offset_bottom = -14
-	info.add_theme_constant_override("separation", 0)
-	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tile.add_child(info)
-	info.add_child(UI.spacer(false, true))
-	var title := UI.label(str(ev.get("title", "")), tsize, UI.TEXT, true)
-	title.clip_text = true
-	info.add_child(title)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
-	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cd := UI.label(Content.remaining_text(ev), int(clampf(h * 0.09, 17.0, 24.0)), UI.CYAN, true)
-	cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	foot.add_child(cd)
-	foot.add_child(UI.spacer())
-	var isz := int(clampf(h * 0.13, 24.0, 34.0))
-	foot.add_child(UI.icon_rect("icon_currency_credits", isz))
-	foot.add_child(UI.label("+%d" % int(ev.get("reward_credits", 0)), int(isz * 0.7), UI.AMBER, true))
-	foot.add_child(UI.icon_rect("icon_currency_shards", isz))
-	foot.add_child(UI.label("+%d" % int(ev.get("reward_shards", 0)), int(isz * 0.7), UI.AMBER, true))
-	info.add_child(foot)
-	_cd_labels.append({"label": cd, "ev": ev})
-
-	if not own_button:
-		UI.target(tile, "event_card" if idx == 0 else "event_card_%d" % idx)
-		return tile      # the carousel handles taps and swipes itself
-	var hit := Button.new()
-	hit.flat = true
-	hit.focus_mode = Control.FOCUS_NONE
-	hit.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for st in ["normal", "hover", "pressed", "focus"]:
-		hit.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-	hit.pressed.connect(_open_event.bind(str(ev["id"])))
-	hit.button_down.connect(_tile_down.bind(tile))
-	hit.button_up.connect(_tile_up.bind(tile))
-	tile.add_child(hit)
-	UI.target(tile, "event_card" if idx == 0 else "event_card_%d" % idx)
-	return tile
-
-
-func _tile_down(tile: Control) -> void:
-	tile.pivot_offset = tile.size / 2.0
-	tile.create_tween().tween_property(tile, "scale", Vector2(0.97, 0.97), 0.06)
-
-
-func _tile_up(tile: Control) -> void:
-	tile.create_tween().tween_property(tile, "scale", Vector2.ONE, 0.1)
-
-
-func _set_image(img: TextureRect, src: String) -> void:
-	var t: Texture2D = await Content.load_image(src)
-	if is_instance_valid(img) and t != null:
-		UI.crisp(img, t)
-
-
-func _tick() -> void:
-	for e in _cd_labels:
-		if is_instance_valid(e["label"]):
-			e["label"].text = Content.remaining_text(e["ev"])
 
 
 func _open_event(id: String) -> void:

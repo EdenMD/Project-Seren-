@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.26
+* **New main menu** (from the design mock-up): cinematic cyborg artwork, glass panel (START, chapter progress card, CHAPTERS / STORE / SETTINGS with neon icons, NEW GAME), currency pills with "+" store shortcuts.
+* **Events carousel is now 3D**: cards tilt in perspective toward the centre line, the focused card has a glowing border, the list **loops so exactly three cards are always visible** (one above, one below the centre).
+* HUD: bigger SHOOT button (x1.32) and move pad (0.60 -> 0.72); other buttons unchanged.
+* Version 0.0.26 (codes 261/262/263). Details: [CHANGES_0.0.26](CHANGES_0.0.26.md)
+
 ## 0.0.25
 * **New gameplay HUD** (circuit style): move pad, SHOOT / JUMP / RELOAD / GRENADE buttons, weapon swap, health + armor, weapon panel with ammo,
   utility shop (buy grenades / health packs). Smaller than the HTML design so the 3D view stays clear; all sizes are constants (`PAD_MULT`, `BTN_MULT`, ...).

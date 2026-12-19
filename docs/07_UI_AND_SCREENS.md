@@ -28,7 +28,7 @@ a short button squashed those lines through the label. `UI._button_tex()` now sc
 | Screen | Script | Notes |
 |---|---|---|
 | Splash | `splash.gd` | studio logo, game logo, loading bar, then menu |
-| Main menu | `menu.gd`, `event_carousel.gd` | live events as a vertical snap carousel (centre card big, neighbours small + faded), START/CONTINUE, CHAPTERS, STORE, SETTINGS, NEW GAME, version text, credits + shards |
+| Main menu | `menu.gd`, `event_carousel.gd` | live events as a looping 3D-tilted vertical carousel (`event_carousel.gd` + `event_card.gd`), glass panel on the right, START/CONTINUE, CHAPTERS, STORE, SETTINGS, NEW GAME, version text, credits + shards |
 | Chapters | `chapters.gd` | swipeable cards, donut progress, lock icons, download button for pack chapters |
 | Briefing | `briefing.gd` | banner, synopsis, Elias message, event list with check/lock/arrow icons, donut, PLAY |
 | Loading | `loading.gd` | random background, tip, bar (1.8 s minimum) |

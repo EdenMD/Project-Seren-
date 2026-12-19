@@ -95,10 +95,11 @@ def hud_layout(w, h):
     s = game_scale(w, h)
     W, H = w / s, h / s                      # viewport units (the game uses 'expand' stretching)
     ml, mr, mb = 16.0, 16.0, 12.0
-    psize = min(H * 0.76, W * 0.4) * 0.60
+    psize = min(H * 0.76, W * 0.4) * 0.72
     pc = (max(psize * 0.58, ml + psize * 0.5), H - max(psize * 0.58, mb + psize * 0.5))
-    rs = max(30.0, H * 0.12 * 0.62)
-    sc = (W - max(mr + rs * 1.15, rs * 1.6), H - max(mb + rs * 1.15, rs * 1.5))
+    rs = max(30.0, H * 0.12 * 1.04)          # BTN_MULT
+    rsb = rs * 1.0                           # SHOOT_MULT
+    sc = (W - max(rs * 2.3, mr + rsb * 1.4), H - max(rs * 2.1, mb + rsb * 1.4))
     a = math.radians(100.0)
     jump = (sc[0] + math.cos(a) * rs * 3.1, sc[1] - math.sin(a) * rs * 3.1)
     px = lambda p: (int(p[0] * s), int(p[1] * s))

@@ -130,6 +130,22 @@ func remaining_text(ev: Dictionary) -> String:
 	return "ENDS IN %02dh %02dm" % [h, m]
 
 
+## "03d : 14h : 22m" style countdown for the event cards. Open-ended events (no real end date) say "LIVE NOW".
+func remaining_hms(ev: Dictionary) -> String:
+	var end := _ts(str(ev.get("end", "")), 4102444800.0)
+	var left := int(end - Time.get_unix_time_from_system())
+	if left > 86400 * 365:
+		return "LIVE NOW"
+	if left <= 0:
+		return "ENDED"
+	var d := left / 86400
+	var h := (left % 86400) / 3600
+	var m := (left % 3600) / 60
+	if d > 0:
+		return "%02dd : %02dh : %02dm" % [d, h, m]
+	return "%02dh : %02dm : %02ds" % [h, m, left % 60]
+
+
 func fetch_leaderboard(ev: Dictionary) -> Array:
 	var url := str(ev.get("leaderboard_url", ""))
 	if url != "":

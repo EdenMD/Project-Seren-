@@ -46,10 +46,10 @@ wait_log SEREN: screen menu 30
 wait 2
 
 section Live event - the vertical carousel (swipe up = next card, swipe down = back)
-swipe 40% 78% 40% 36% 0.5
+swipe 14% 80% 14% 38% 0.5
 wait 1.5
 shot menu_carousel_next
-swipe 40% 36% 40% 78% 0.5
+swipe 14% 38% 14% 80% 0.5
 wait 1.5
 shot menu_carousel_back
 tap_ui event_card

@@ -1,7 +1,7 @@
 # The Last Genesis - project documentation
 
 Documentation for **Project Seren** (Android first-person story/action game, Godot 4.5, studio: Edentech).
-Written from the real code of version **0.0.25**. Where something is unverified or not built yet, the text says so.
+Written from the real code of version **0.0.26**. Where something is unverified or not built yet, the text says so.
 
 ## Read in this order
 | # | File | What it answers |
@@ -18,7 +18,7 @@ Written from the real code of version **0.0.25**. Where something is unverified 
 | 10 | [TERMUX_AND_CIS_WORKFLOW](10_TERMUX_AND_CIS_WORKFLOW.md) | Pushing from the phone with `cis.js`, tagging a version, the exact commands |
 | 11 | [ASSETS_AND_CREDITS](11_ASSETS_AND_CREDITS.md) | Every asset family, where it comes from, licences, required credits |
 | 12 | [KNOWN_ISSUES_AND_ROADMAP](12_KNOWN_ISSUES_AND_ROADMAP.md) | What is broken, unverified or not built, and what comes next |
-| - | [CHANGELOG](CHANGELOG.md) | Version history 0.0.22 to 0.0.25 |
+| - | [CHANGELOG](CHANGELOG.md) | Version history 0.0.22 to 0.0.26 |
 
 Older single-topic notes that are still valid: [CONTENT_HOSTING](CONTENT_HOSTING.md) (hosting events and chapter packs),
 [INSTALL_TROUBLESHOOTING](INSTALL_TROUBLESHOOTING.md) ("App not installed" on a phone).
@@ -29,7 +29,7 @@ years building a synthetic body and a neural interface for her brain (Project GE
 military notices, and a war she does not understand arrives. Chapter One has 11 events (the prologue plus levels 1-10),
 each a chain of tap-through story pictures and first-person levels guided by Elias over the radio.
 
-## Status at a glance (0.0.25)
+## Status at a glance (0.0.26)
 | Area | State |
 |---|---|
 | Menus, chapters, store shell, settings, saving | working |

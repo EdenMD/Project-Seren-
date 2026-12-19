@@ -21,8 +21,9 @@ signal looked(rel: Vector2)              ## finger drag on the right side (camer
 
 const UI = preload("res://scripts/ui.gd")
 ## Size tuning (1.0 = the original 844x390 design, scaled to the screen height).
-const PAD_MULT := 0.60       ## move pad
-const BTN_MULT := 0.62       ## shoot / jump / reload / grenade / utility
+const PAD_MULT := 0.72       ## move pad
+const BTN_MULT := 1.04       ## shoot / jump / reload / grenade (1.04 = the proportions of the original HTML HUD)
+const SHOOT_MULT := 1.0      ## extra size factor for SHOOT only (1.0 = same base size as the HTML design)
 const PANEL_MULT := 0.62     ## health + weapon panels
 const MENU_MULT := 0.85      ## utility shop popup
 const PAD_ZONE := 0.45       ## left 45% of the screen drives the pad, the rest looks around
@@ -132,8 +133,9 @@ func layout() -> void:
     pad.position = pc - pad.size * 0.5
 
     var rs := maxf(30.0, H * 0.12 * BTN_MULT)
-    var sc := Vector2(W - maxf(mr + rs * 1.15, rs * 1.6), H - maxf(mb + rs * 1.15, rs * 1.5))
-    b_shoot.setup(CircuitButton.Kind.SHOOT, rs, sc)
+    var rsb := rs * SHOOT_MULT
+    var sc := Vector2(W - maxf(rs * 2.3, mr + rsb * 1.4), H - maxf(rs * 2.1, mb + rsb * 1.4))
+    b_shoot.setup(CircuitButton.Kind.SHOOT, rs * SHOOT_MULT, sc)
     b_reload.setup(CircuitButton.Kind.RELOAD, rs * 0.72, sc + _polar(190.0, rs * 3.1))
     b_gren.setup(CircuitButton.Kind.GRENADE, rs * 0.72, sc + _polar(145.0, rs * 3.1))
     b_jump.setup(CircuitButton.Kind.JUMP, rs * 0.8, sc + _polar(100.0, rs * 3.1))
@@ -147,7 +149,7 @@ func layout() -> void:
     wpanel.size = Vector2(minf(270.0, (W - ml - mr) / pu * 0.28), 64.0)
     wpanel.position = Vector2(W - mr - wpanel.size.x * pu, mt)
     b_swap.setup(CircuitButton.Kind.SWAP, 20.0 * pu, wpanel.position + Vector2(wpanel.size.x - 30.0, wpanel.size.y * 0.5) * pu, true, 1.9)
-    var ur := rs * 0.55
+    var ur := maxf(30.0, H * 0.12 * 0.62) * 0.55      # utility button keeps its small size
     b_util.setup(CircuitButton.Kind.UTIL, ur, Vector2(W - mr - ur * 1.1, wpanel.position.y + wpanel.size.y * pu + ur * 2.0), false, 1.5)
     var mk := H / 390.0 * MENU_MULT
     menu.set_ui_scale(clampf(mk, 1.0, 2.2))
