@@ -60,5 +60,5 @@ rgb = np.clip(np.where(a[..., None] > 0.001, im / np.maximum(a[..., None], 0.001
 
 ## 4. Things still missing (art)
 
-* `Iron Veil` and `Night Watch` event images (cards show a dark placeholder), plus the story stills listed in doc 12.
+* `Iron Veil` and `Night Watch` event images (cards show a dark placeholder). Story stills now come from the asset pack through [19](19_STILLS_IMPORT_WORKFLOW.md).
 * A frosted-glass look for the menu panel would need a blur shader, not new art.

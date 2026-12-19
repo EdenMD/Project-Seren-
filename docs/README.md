@@ -24,7 +24,8 @@ Written from the real code of version **0.0.27**. Where something is unverified 
 | 16 | [ART_PIPELINE_NEW_ASSETS](16_ART_PIPELINE_NEW_ASSETS.md) | Menu background and neon icons: prompts, specs, cutting recipe, how to add more |
 | 17 | [DEV_VERIFICATION_RECIPES](17_DEV_VERIFICATION_RECIPES.md) | Check changes without a phone: headless Godot, bots, Xvfb screenshots, simulated touches, zip delivery, pitfalls |
 | 18 | [DEVELOPMENT_LOG_0.0.25-0.0.27](18_DEVELOPMENT_LOG_0.0.25-0.0.27.md) | What was asked, decided, built and fixed in these three versions |
-| - | [CHANGELOG](CHANGELOG.md) | Version history 0.0.22 to 0.0.28 (per-version notes: CHANGES_0.0.xx) |
+| 19 | [STILLS_IMPORT_WORKFLOW](19_STILLS_IMPORT_WORKFLOW.md) | The GitHub Action that pulls the missing stills from the vitePlay asset pack into the repo |
+| - | [CHANGELOG](CHANGELOG.md) | Version history 0.0.22 to 0.0.29 (per-version notes: CHANGES_0.0.xx) |
 
 Older single-topic notes that are still valid: [CONTENT_HOSTING](CONTENT_HOSTING.md) (hosting events and chapter packs),
 [INSTALL_TROUBLESHOOTING](INSTALL_TROUBLESHOOTING.md) ("App not installed" on a phone).
@@ -39,7 +40,7 @@ each a chain of tap-through story pictures and first-person levels guided by Eli
 | Area | State |
 |---|---|
 | Menus, chapters, store shell, settings, saving | working |
-| Story scenes: prologue, levels 1-4 | playable (2 pictures missing) |
+| Story scenes: prologue, levels 1-4 | playable (the 2 missing pictures arrive with the stills import, doc 19) |
 | 3D level in the story flow | only the placeholder practice walk `street_walk` |
 | Lab Kit (3 chains) and Military Base Kit | built, collision-tested, **not yet placed in the story**; playable from Settings -> About -> LEVEL TEST |
 | Enemies | Sentry in the kit levels; Drone exists only as a separate preview project |

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.0.29
+* **Stills import workflow**: `import-stills.yml` downloads `seren_assets_v7_new_only.zip` from `EdenMD/vitePlay` and adds the 23 missing stills (l04_03/04, levels 5-10, finale) to `game/art/still/` - 26 -> 49 stills, all of Chapter One. See [19](19_STILLS_IMPORT_WORKFLOW.md). Game code unchanged.
+
 ## 0.0.28
 * **Documentation only** - the game code is unchanged (the app still reports 0.0.27).
 * New docs: [13 Gameplay HUD](13_GAMEPLAY_HUD.md), [14 Main menu + event carousel](14_MAIN_MENU_AND_EVENT_CAROUSEL.md), [15 Player customisation](15_PLAYER_CUSTOMIZATION.md), [16 Art pipeline](16_ART_PIPELINE_NEW_ASSETS.md), [17 Developer recipes](17_DEV_VERIFICATION_RECIPES.md), [18 Development log](18_DEVELOPMENT_LOG_0.0.25-0.0.27.md).

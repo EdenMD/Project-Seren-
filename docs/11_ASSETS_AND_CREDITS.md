@@ -3,7 +3,7 @@
 ## Asset families
 | Family | Location | Origin | Notes |
 |---|---|---|---|
-| 2D art (stills, portraits, icons, UI, HUD, backgrounds, logos, app icon) | `game/art/` | created by Edentech with AI image tools | WebP; 26 stills, 20 portraits, 104 icons, 11 UI, 29 HUD, 8 backgrounds, 4 menu, 3 backdrops, 2 logos, 3 chapter, 6 app |
+| 2D art (stills, portraits, icons, UI, HUD, backgrounds, logos, app icon) | `game/art/` | created by Edentech with AI image tools | WebP; 26 stills (49 after the stills import, doc 19; pack source: `EdenMD/vitePlay` / `seren_assets_v7_new_only.zip`), 20 portraits, 104 icons, 11 UI, 29 HUD, 8 backgrounds, 4 menu, 3 backdrops, 2 logos, 3 chapter, 6 app |
 | Sound effects | `game/audio/` (12 WAV) | synthesised in-house (`tools/make_sfx.py`) | jump, objective, radio_beep, radio_static, shoot, splash_hit, toast_save, ui_back, ui_click, ui_confirm, ui_error, whoosh |
 | UI font | downloaded to `game/assets/fonts/` | Rajdhani, SIL Open Font License (Indian Type Foundry) | fallback: default font |
 | World (practice level) | downloaded to `game/assets/` | Poly Haven sky, ground, props - CC0 | cached in CI |

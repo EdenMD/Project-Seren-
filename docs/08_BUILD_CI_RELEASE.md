@@ -1,6 +1,6 @@
 # 08 - Build, CI and release
 
-Everything runs in one GitHub Actions workflow: `.github/workflows/godot-android.yml`
+Everything runs in one GitHub Actions workflow: `.github/workflows/godot-android.yml` (a second, separate workflow `import-stills.yml` imports story stills from the asset pack and then starts this build: [19](19_STILLS_IMPORT_WORKFLOW.md))
 (*Build and Test Android APK (Godot)*). It starts on every push (except version tags `v*`) and can be started by hand
 (`workflow_dispatch`). Godot 4.5 (stable) is downloaded together with its export templates; the Android SDK uses JDK 17.
 

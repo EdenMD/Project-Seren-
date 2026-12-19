@@ -1,0 +1,109 @@
+name: Import stills (vitePlay asset pack)
+
+# Downloads the asset-pack zip named in tools/import_stills.json from another repo (default: EdenMD/vitePlay,
+# seren_assets_v7_new_only.zip), copies the stills that are MISSING in this repo into game/art/still/,
+# commits them and (optionally) starts the APK build.
+#
+# Run it:
+#   * automatically: push a change to tools/import_stills.json (the first push of this file does it), or
+#   * by hand: GitHub -> Actions -> "Import stills (vitePlay asset pack)" -> Run workflow.
+# Private source repo? Add a repository secret VITEPLAY_TOKEN (a token that can read EdenMD/vitePlay contents).
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip:
+        description: "Zip path inside the source repo (empty = use tools/import_stills.json)"
+        required: false
+        default: ""
+      overwrite:
+        description: "Replace stills that already exist"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Only report what would be imported"
+        type: boolean
+        default: false
+      build:
+        description: "Start the APK build afterwards"
+        type: boolean
+        default: true
+  push:
+    paths:
+      - "tools/import_stills.json"
+
+concurrency:
+  group: import-stills
+  cancel-in-progress: false
+
+permissions:
+  contents: write     # commit the stills
+  actions: write      # start the APK build workflow afterwards
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read settings
+        id: cfg
+        env:
+          ZIP_INPUT: ${{ github.event.inputs.zip }}
+          OVERWRITE_INPUT: ${{ github.event.inputs.overwrite }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          c = json.load(open("tools/import_stills.json"))
+          zip_path = os.environ.get("ZIP_INPUT") or c["zip"]
+          overwrite = (os.environ.get("OVERWRITE_INPUT") or str(c.get("overwrite", False))).lower() == "true"
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"repo={c['repo']}\nref={c.get('ref', 'HEAD')}\nzip={zip_path}\n")
+              f.write(f"folder={c.get('zip_folder', 'still')}\ndest={c.get('dest', 'game/art/still')}\n")
+              f.write(f"overwrite={'true' if overwrite else 'false'}\n")
+          PY
+
+      - name: Download the zip
+        env:
+          REPO: ${{ steps.cfg.outputs.repo }}
+          REF: ${{ steps.cfg.outputs.ref }}
+          ZIP: ${{ steps.cfg.outputs.zip }}
+          TOKEN: ${{ secrets.VITEPLAY_TOKEN }}
+        run: |
+          set -e
+          if [ -n "$TOKEN" ]; then
+            echo "Using VITEPLAY_TOKEN (private repo)"
+            curl -fL --retry 3 -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github.raw" \
+              "https://api.github.com/repos/$REPO/contents/$ZIP?ref=$REF" -o pack.zip
+          else
+            curl -fL --retry 3 "https://raw.githubusercontent.com/$REPO/$REF/$ZIP" -o pack.zip
+          fi
+          ls -l pack.zip
+          unzip -tq pack.zip
+
+      - name: Import the missing stills
+        id: imp
+        env:
+          DRY: ${{ github.event.inputs.dry_run }}
+        run: |
+          pip install --quiet pillow
+          ARGS="--zip pack.zip --dest ${{ steps.cfg.outputs.dest }} --folder ${{ steps.cfg.outputs.folder }}"
+          if [ "${{ steps.cfg.outputs.overwrite }}" = "true" ]; then ARGS="$ARGS --overwrite"; fi
+          if [ "$DRY" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          python3 .github/scripts/import_stills.py $ARGS
+
+      - name: Commit and push
+        if: steps.imp.outputs.changed == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${{ steps.cfg.outputs.dest }}"
+          git commit -m "assets: import ${{ steps.imp.outputs.added }} stills from ${{ steps.cfg.outputs.repo }} (${{ steps.cfg.outputs.zip }})"
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
+
+      - name: Start the APK build
+        if: steps.imp.outputs.changed == 'true' && github.event.inputs.build != 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run godot-android.yml --ref "${{ github.ref_name }}"

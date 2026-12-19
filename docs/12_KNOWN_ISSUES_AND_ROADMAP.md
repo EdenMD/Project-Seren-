@@ -8,7 +8,7 @@
 | 3 | Practice level ground looked **white** in emulator screenshots | not confirmed on a real phone (likely emulator rendering); no fix applied |
 | 4 | `Game.dev_level` (set by LEVEL TEST) stayed set until the app restarted, so the story's practice level would have built the kit level instead | fixed in 0.0.24 (cleared when read) |
 | 5 | Two menu event cards (Iron Veil, Night Watch) have no image; PLAY MISSION is a placeholder | open |
-| 6 | `still_l04_03`, `still_l04_04` missing; `still_l07_02` unused | open |
+| 6 | `still_l04_03`, `still_l04_04` were missing; `still_l07_02` unused | **fixed by the stills import** (doc 19) once the workflow has run; the 21 new stills for levels 5-10 / finale are not used by any scene yet |
 | 7 | Kit levels are not in the story; they were never run on a real phone (frame rate unknown; emulator ran at 3-10 FPS in software GL) | open |
 | 8 | Enemies: no pathfinding around cover (detour only), no sounds, no kill-based door unlocks, no player death screen, only the Sentry is in the game | open |
 | 9 | The gun *model* is a plain block (the HUD now has 4 weapons with ammo and reload, but the 3D gun does not change) | open |
