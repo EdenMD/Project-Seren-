@@ -59,10 +59,10 @@ func layout() -> void:
 	super.layout()
 	if pause_btn == null or size.x < 50.0:
 		return
-	var ps := maxf(40.0, b_util.radius * 2.0)
+	var ps := maxf(40.0, util_home_r * 2.0)
 	pause_btn.custom_minimum_size = Vector2(ps, ps)
 	pause_btn.size = Vector2(ps, ps)
-	var c := b_util.center() + Vector2(0.0, b_util.radius + ps * 0.5 + 12.0)
+	var c := util_home + Vector2(0.0, util_home_r + ps * 0.5 + 12.0)
 	pause_btn.position = c - pause_btn.size * 0.5
 
 

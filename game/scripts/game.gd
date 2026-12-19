@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Game": settings, saved progress, currencies.
 
 const CH = preload("res://scripts/chapters_data.gd")
-const VERSION := "0.0.26"
+const VERSION := "0.0.27"
 const SAVE_PATH := "user://save.json"
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -10,6 +10,9 @@ var settings: Dictionary = {
 	"music": 0.7, "sfx": 0.9, "voice": 1.0, "look": 1.0,
 	"subtitles": true, "quality": 1, "language": "en",
 	"invert_y": false, "vibration": true, "fps_counter": true, "fps_cap": 60,
+	"card_size": 1.0,                       # event card size factor (Settings > Interface)
+	"hud_color": "4fd8ff",                  # accent colour of the HUD controls (hex, no #)
+	"hud_layout": {},                       # per-control HUD position + size chosen by the player (HUD editor)
 }
 var credits := 250
 var shards := 10
@@ -24,6 +27,13 @@ func _ready() -> void:
 	load_settings()
 	load_game()
 	apply_settings()
+
+
+## Combat stats of the player. Fixed for now. LATER: derive them from the player's RANK and owned ASSETS
+## (armor plates, implants, outfits ...). The HUD only reads this function (GameHUD.apply_stats), so this is the
+## one place to change - nothing else in the game hard-codes 100 HP / 100 armor.
+func player_stats() -> Dictionary:
+	return {"hp_max": 100.0, "armor_max": 100.0}
 
 
 func apply_settings() -> void:

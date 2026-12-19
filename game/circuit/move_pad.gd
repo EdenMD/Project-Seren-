@@ -121,14 +121,14 @@ func _draw() -> void:
     draw_set_transform(size * 0.5, 0.0, Vector2(s, s))
     var drag_a := atan2(f.y, f.x)
     var idle := t < 0.003 and f.length() < 0.05
-    CFx.disc(self, f * 0.6, 270.0, CFx.a(CFx.mix(t * 0.4), 0.16 + 0.14 * t))
+    CFx.disc(self, f * 0.6, 270.0, CFx.a(CFx.amix(t * 0.4), 0.16 + 0.14 * t))
 
     var ia := (1.0 - t) * 0.55
     if ia > 0.02:
         for k in 8:
             var ang := k * PI / 4.0 + PI / 8.0
             var r := 232.0 - 6.0 * sin(_time * 2.0 + k)
-            CFx.chevron(self, Vector2.from_angle(ang) * r, ang + PI, 11.0, CFx.CY, ia * 1.3)
+            CFx.chevron(self, Vector2.from_angle(ang) * r, ang + PI, 11.0, CFx.ACC, ia * 1.3)
 
     for tr in _traces:
         var pts: PackedVector2Array = tr["pts"]
@@ -139,17 +139,17 @@ func _draw() -> void:
             for i in pts.size():
                 w[i] = _warp(pts[i])
         var mm := _heat(tr)
-        var c := CFx.mix(mm)
+        var c := CFx.amix(mm)
         draw_polyline(w, CFx.a(c, 0.09), 6.0, true)
         draw_polyline(w, CFx.a(c, 0.5 + 0.3 * t), 1.3, true)
-        CFx.pulses(self, w, tr["cum"], _dash + float(tr["ph"]) * 124.0, 124.0, 14.0, CFx.mix(minf(1.0, mm + 0.2)), 2.4, 0.95)
+        CFx.pulses(self, w, tr["cum"], _dash + float(tr["ph"]) * 124.0, 124.0, 14.0, CFx.amix(minf(1.0, mm + 0.2)), 2.4, 0.95)
 
     for n in _nodes:
         var np: Vector2 = n["p"]
         if not idle:
             np = _warp(np)
         var tr: Dictionary = _traces[n["tr"]]
-        var c := CFx.mix(_heat(tr))
+        var c := CFx.amix(_heat(tr))
         var pl := 0.75 + 0.25 * sin(_time * 2.4 + float(n["tr"]))
         if n["ring"]:
             CFx.glow_circle(self, np, 4.2, c, 1.4, 0.9 * pl)
@@ -161,7 +161,7 @@ func _draw() -> void:
         var l0 := maxf(f.length(), 0.001)
         var u := f / l0
         var ln := maxf(110.0, minf(240.0 + 110.0 * m, 410.0 - l0))
-        CFx.chevron(self, f + u * ln, drag_a, 13.0, CFx.ICE, aa * 0.4)
+        CFx.chevron(self, f + u * ln, drag_a, 13.0, CFx.ACC_ICE, aa * 0.4)
 
     if t > 0.02:
         var bt := t * (1.0 - m * 0.45)
@@ -170,18 +170,18 @@ func _draw() -> void:
             var ln := (14.0 + float((i * 37) % 11) * 7.0) * (0.6 + 0.4 * sin(_time * 3.0 + i))
             var r0 := 74.0 + (i % 3) * 5.0
             var e := f + Vector2.from_angle(a) * (r0 + ln * bt)
-            draw_line(f + Vector2.from_angle(a) * r0, e, CFx.a(CFx.CY, 0.55 * bt), 1.1, true)
+            draw_line(f + Vector2.from_angle(a) * r0, e, CFx.a(CFx.ACC, 0.55 * bt), 1.1, true)
             if i % 4 == 0:
-                CFx.dot(self, e, 1.6, CFx.ICE, 0.9 * bt)
+                CFx.dot(self, e, 1.6, CFx.ACC_ICE, 0.9 * bt)
         var rr := 58.0 * (0.8 + 0.2 * t) + (6.0 * sin(rip * PI) if rip < 1.0 else 0.0)
-        draw_arc(f, rr, 0.0, TAU, 72, CFx.a(CFx.CY, 0.25 * t), 16.0, true)
-        draw_arc(f, rr, 0.0, TAU, 72, CFx.a(CFx.CY, 0.55 * t), 7.0, true)
+        draw_arc(f, rr, 0.0, TAU, 72, CFx.a(CFx.ACC, 0.25 * t), 16.0, true)
+        draw_arc(f, rr, 0.0, TAU, 72, CFx.a(CFx.ACC, 0.55 * t), 7.0, true)
         draw_arc(f, rr, 0.0, TAU, 72, CFx.a(Color(0.92, 0.988, 1.0), minf(1.0, t * 1.1)), 3.0, true)
         CFx.glow_circle(self, f, rr - 12.0, Color(0.647, 0.953, 1.0), 1.4, 0.8 * t)
-        CFx.dashed_arc(self, f, rr + 16.0, _time * 0.9, [46.0, 14.0, 6.0, 14.0], CFx.CY, 1.6, 0.8 * t)
-        CFx.dashed_arc(self, f, rr + 34.0, -_time * 0.5, [2.0, 8.0], CFx.CY, 1.2, 0.55 * t)
+        CFx.dashed_arc(self, f, rr + 16.0, _time * 0.9, [46.0, 14.0, 6.0, 14.0], CFx.ACC, 1.6, 0.8 * t)
+        CFx.dashed_arc(self, f, rr + 34.0, -_time * 0.5, [2.0, 8.0], CFx.ACC, 1.2, 0.55 * t)
     if rip < 1.0:
-        CFx.glow_circle(self, f, 60.0 + rip * 150.0, CFx.CY, 2.0, (1.0 - rip) * 0.8)
+        CFx.glow_circle(self, f, 60.0 + rip * 150.0, CFx.ACC, 2.0, (1.0 - rip) * 0.8)
     _draw_core()
 
 
@@ -192,11 +192,11 @@ func _heat(tr: Dictionary) -> float:
 
 func _draw_core() -> void:
     var sp := 0.35 + 1.8 * t
-    var c := CFx.mix(t * 0.8)
+    var c := CFx.amix(t * 0.8)
     CFx.seg_arcs(self, f, 44.0, 4, 0.5, _time * sp, 2.0, c, 0.95)
-    CFx.seg_arcs(self, f, 34.0, 6, 0.35, -_time * sp * 1.4 + 1.0, 1.6, CFx.mix(t * 0.56), 0.8)
+    CFx.seg_arcs(self, f, 34.0, 6, 0.35, -_time * sp * 1.4 + 1.0, 1.6, CFx.amix(t * 0.56), 0.8)
     CFx.dashed_arc(self, f, 23.0, _time * sp * 2.0, [3.0, 5.0], c, 1.4, 0.7)
     for i in 8:
         var d := Vector2.from_angle(i * PI / 4.0)
         draw_line(f + d * 44.0, f + d * 56.0, CFx.a(c, 0.9), 1.5, true)
-    CFx.dot(self, f, 4.5 + 2.0 * t, CFx.mix(t * 0.4), 1.0)
+    CFx.dot(self, f, 4.5 + 2.0 * t, CFx.amix(t * 0.4), 1.0)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.27
+* **Player-made HUD** (Settings > INTERFACE): CUSTOMIZE HUD LAYOUT opens an editor on the real HUD - drag any control (move pad, SHOOT, JUMP, GRENADE, RELOAD, SHOP) to move it, pick it and use the slider to resize it. Layout is saved per player and works on every screen shape (positions are stored as fractions of the screen).
+* **HUD button color**: 8 presets + a free hue slider (Settings > INTERFACE and in the editor). Only the move pad and buttons are recolored.
+* **Event card size** slider and **Look speed** slider under INTERFACE (card size is now the player's choice).
+* Health / armor now come from `Game.player_stats()` - the single place to derive them from rank and owned assets later.
+* Details: [CHANGES_0.0.27](CHANGES_0.0.27.md)
+
 ## 0.0.26
 * **New main menu** (from the design mock-up): cinematic cyborg artwork, glass panel (START, chapter progress card, CHAPTERS / STORE / SETTINGS with neon icons, NEW GAME), currency pills with "+" store shortcuts.
 * **Events carousel is now 3D**: cards tilt in perspective toward the centre line, the focused card has a glowing border, the list **loops so exactly three cards are always visible** (one above, one below the centre).

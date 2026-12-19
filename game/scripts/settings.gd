@@ -2,9 +2,11 @@ extends "res://scripts/screen.gd"
 ## Settings: sidebar with Audio / Controls / Graphics / Data / About. One compact page at a time.
 
 const Switch = preload("res://scripts/switch.gd")
+const HudTheme = preload("res://scripts/hud_theme.gd")
 const PAGES := [
 	{"key": "audio", "name": "AUDIO", "icon": "icon_sound"},
 	{"key": "controls", "name": "CONTROLS", "icon": "icon_joystick"},
+	{"key": "ui", "name": "INTERFACE", "icon": "icon_radar"},
 	{"key": "graphics", "name": "GRAPHICS", "icon": "icon_dashboard"},
 	{"key": "data", "name": "DATA", "icon": "icon_save"},
 	{"key": "about", "name": "ABOUT", "icon": "icon_info"},
@@ -84,6 +86,23 @@ func _show_page(key: String) -> void:
 			_slider_row("icon_joystick", "Look speed", "look", 0.4, 2.0)
 			_switch_row("icon_refresh", "Invert vertical look", "invert_y", "toggle_invert")
 			_switch_row("icon_lightning_blue", "Vibration", "vibration", "toggle_vibration")
+		"ui":
+			var hint := UI.label("Make the game yours: move and resize every HUD control, pick their color, and set how big the event cards are.", 20, UI.DIM, false)
+			hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hint.custom_minimum_size = Vector2(100, 0)
+			_pane.add_child(hint)
+			var edit := UI.button("CUSTOMIZE HUD LAYOUT", "primary", 28, 70)
+			edit.pressed.connect(func(): Nav.go("res://scenes/hud_editor.tscn"))
+			_pane.add_child(edit)
+			UI.target(edit, "btn_hud_edit")
+			var rst := UI.button("RESET HUD LAYOUT", "secondary", 24, 58)
+			rst.pressed.connect(_on_reset_hud)
+			_pane.add_child(rst)
+			UI.target(rst, "btn_hud_reset")
+			_pane.add_child(UI.label("HUD BUTTON COLOR", 24, UI.AMBER, true))
+			_pane.add_child(HudTheme.swatch_row())
+			_pct_row("icon_joystick", "Look speed", "look", 0.4, 2.0)
+			_pct_row("icon_radar", "Event card size", "card_size", 0.6, 1.5)
 		"graphics":
 			var r := _row("icon_dashboard", "Quality")
 			_seg(r, ["LOW", "MEDIUM", "HIGH"], int(Game.settings["quality"]), _on_quality, "quality_%d")
@@ -164,6 +183,19 @@ func _slider_row(icon: String, text: String, key: String, lo: float, hi: float) 
 	UI.target(s, "slider_%s" % key)
 
 
+func _pct_row(icon: String, text: String, key: String, lo: float, hi: float) -> void:
+	var h := _row(icon, text)
+	var s := UI.slider(lo, hi, float(Game.settings[key]), 0.05)
+	var pct := UI.label("%d%%" % int(round(float(Game.settings[key]) * 100.0)), 24, UI.CYAN, true)
+	pct.custom_minimum_size = Vector2(76, 0)
+	pct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	s.value_changed.connect(_on_slider.bind(key, pct, 1.0))
+	s.drag_ended.connect(_on_drag_end)
+	h.add_child(s)
+	h.add_child(pct)
+	UI.target(s, "slider_%s" % key)
+
+
 func _switch_row(icon: String, text: String, key: String, target_name: String) -> void:
 	var h := _row(icon, text)
 	h.add_child(UI.spacer())
@@ -210,6 +242,14 @@ func _on_quality(i: int) -> void:
 
 func _on_fps_cap(i: int) -> void:
 	Game.set_setting("fps_cap", 30 if i == 0 else 60)
+
+
+func _on_reset_hud() -> void:
+	var l: Variant = Game.settings.get("hud_layout", {})
+	if typeof(l) == TYPE_DICTIONARY:
+		l.clear()
+	Game.save_settings()
+	UI.toast(self, "HUD layout reset", "icon_info")
 
 
 func _on_delete_downloads() -> void:

@@ -134,7 +134,7 @@ func _draw() -> void:
     var c0 := size * 0.5 + sh
     var pl := 0.75 + 0.25 * sin(_time * 2.0 + global_position.x * 0.01)
     var nd := (0.5 + 0.5 * sin(_time * 6.0)) if need else 0.0
-    var hot := CFx.mix(t * 0.7 + flash * 0.5 + nd * 0.8)
+    var hot := CFx.amix(t * 0.7 + flash * 0.5 + nd * 0.8)
     if deny > 0.02:
         hot = hot.lerp(CFx.DNG, minf(1.0, deny * 1.3))
     if dim and not down:
@@ -171,7 +171,7 @@ func _draw() -> void:
         CFx.disc(self, Vector2.ZERO, 72.0, CFx.a(Color.WHITE, flash * 0.35))
         draw_arc(Vector2.ZERO, BU + 4.0, 0.0, TAU, 72, CFx.a(Color.WHITE, flash * 0.9), 3.5 * lm, true)
     for r in rips:
-        CFx.glow_circle(self, Vector2.ZERO, BU + float(r) * 85.0, CFx.CY, 2.0 * lm, (1.0 - float(r)) * 0.8)
+        CFx.glow_circle(self, Vector2.ZERO, BU + float(r) * 85.0, CFx.ACC, 2.0 * lm, (1.0 - float(r)) * 0.8)
 
     if kind == Kind.SHOOT and spike > 0.01:
         for i in 28:
@@ -191,7 +191,7 @@ func _draw() -> void:
                 draw_line(Vector2(x, ys - ln * f0), Vector2(x, ys - ln * f1), CFx.a(Color(0.92, 0.988, 1.0), streak * (1.0 - f0)), w, true)
     if kind == Kind.RELOAD and busy:
         var e := -PI / 2.0 + TAU * prog
-        CFx.glow_arc(self, Vector2.ZERO, BU + 9.0, -PI / 2.0, e, CFx.HI, 3.0 * lm, 1.0)
+        CFx.glow_arc(self, Vector2.ZERO, BU + 9.0, -PI / 2.0, e, CFx.ACC_HI, 3.0 * lm, 1.0)
         CFx.dot(self, Vector2.from_angle(e) * (BU + 9.0), 3.0, Color.WHITE, 1.0)
     if kind == Kind.GRENADE and throw_t >= 0.0:
         var u1 := minf(1.0, throw_t)
@@ -199,7 +199,7 @@ func _draw() -> void:
         var tr := PackedVector2Array()
         for i in 15:
             tr.append(_throw_pt(u0 + (u1 - u0) * i / 14.0))
-        CFx.glow_poly(self, tr, CFx.HI, 2.2 * lm, minf(1.0, (1.15 - throw_t) * 3.0))
+        CFx.glow_poly(self, tr, CFx.ACC_HI, 2.2 * lm, minf(1.0, (1.15 - throw_t) * 3.0))
         CFx.dot(self, _throw_pt(u1), 4.0, Color.WHITE, minf(1.0, (1.15 - throw_t) * 4.0))
 
     _draw_icon(c0, k * sc, lm)
@@ -219,7 +219,7 @@ func _throw_pt(u: float) -> Vector2:
 
 
 func _draw_icon(c0: Vector2, base: float, lm: float) -> void:
-    var c := CFx.mix(0.2 + t * 0.7 + flash * 0.5)
+    var c := CFx.amix(0.2 + t * 0.7 + flash * 0.5)
     var a := 0.95
     draw_set_transform(c0, 0.0, Vector2(base * icon_scale, base * icon_scale))
     match kind:

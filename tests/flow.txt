@@ -92,6 +92,22 @@ wait_log SEREN: settings page controls 15
 wait 1.5
 tap_ui toggle_invert
 wait_log SEREN: setting invert_y 15
+tap_ui tab_ui
+wait_log SEREN: settings page ui 15
+wait 2
+shot settings_interface
+tap_ui btn_hud_edit
+wait_log SEREN: screen hud_editor 30
+wait 3
+shot hud_editor
+swipe 85% 74% 66% 84% 0.5
+wait 1
+shot hud_editor_moved
+tap_ui btn_hud_reset_all
+wait 1
+tap_ui btn_hud_done
+wait_log SEREN: screen settings 30
+wait 2
 tap_ui tab_data
 wait_log SEREN: settings page data 15
 wait 1.5

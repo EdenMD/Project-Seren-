@@ -240,7 +240,7 @@ func _build_left(vp: Vector2) -> void:
 	var top := small.size.y + 22.0
 	var avail_h := vp.y - float(m.y + m.w) - top - 4.0
 	# centre card ~40% of the free height; the tilted neighbours fill in above and below it
-	var th := clampf(avail_h * 0.40 * CARD_SCALE, 140.0, 360.0)
+	var th := clampf(avail_h * 0.40 * CARD_SCALE * clampf(float(Game.settings.get("card_size", 1.0)), 0.6, 1.5), 110.0, 400.0)
 	var tw := th * 1.8
 	var cards: Array = []
 	for i in mini(_events.size(), MAX_TILES):

@@ -9,6 +9,12 @@ const HI := Color(0.92, 0.988, 1.0)
 const ARM := Color(0.745, 0.92, 1.0)
 const DNG := Color(1.0, 0.376, 0.44)
 
+## Accent colours of the CONTROLS (move pad + buttons): the player can recolour them (Settings > Interface).
+## Health / armor / weapon panel keep CY / ICE / HI above - their colours will come from rank + owned assets.
+static var ACC := CY
+static var ACC_ICE := ICE
+static var ACC_HI := HI
+
 static var _tex: GradientTexture2D
 
 
@@ -29,6 +35,16 @@ static func glow_tex() -> GradientTexture2D:
 
 static func ease_k(rate: float, delta: float) -> float:
     return 1.0 - pow(1.0 - rate, delta * 60.0)
+
+
+static func set_accent(c: Color) -> void:
+    ACC = c
+    ACC_ICE = c.lerp(Color.WHITE, 0.62)
+    ACC_HI = c.lerp(Color.WHITE, 0.9)
+
+
+static func amix(m: float) -> Color:
+    return ACC.lerp(ACC_ICE, clampf(m, 0.0, 1.0))
 
 
 static func mix(m: float) -> Color:

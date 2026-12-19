@@ -48,6 +48,9 @@ weapon panel + swap + utility + PAUSE top-right, look by dragging the right side
 Sizes: constants at the top of `circuit/game_hud.gd`. `jump_tapped` is latched on press so a tap is never missed at low frame rates.
 The radio banner (top centre) shows the speaker badge + typed text and queues messages: `radio.say("elias", "text", hold_seconds)`.
 
+## Player-made HUD (since 0.0.27)
+Settings > INTERFACE: HUD editor (move + resize every control), HUD button color, event card size, look speed. See [CHANGES_0.0.27](CHANGES_0.0.27.md).
+
 ## Layout rules learned the hard way
 * Never size a layout from a fixed margin: read `UI.safe_margins` (the menu tiles ran under the button column on notched phones).
 * Make one element flexible (the event banner) and keep buttons fixed, so a 20:9 screen never pushes a button off the bottom.
